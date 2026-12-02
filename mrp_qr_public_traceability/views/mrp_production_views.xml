@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_qr_traceability" model="ir.ui.view">
+        <field name="name">mrp.production.form.qr.traceability</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_print_qr_traceability_labels"
+                        type="object"
+                        string="Etiqueta QR Trazabilidad"
+                        class="btn-secondary"
+                        invisible="state not in ('done', 'to_close', 'progress')"/>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="qr_partner_id"
+                       domain="[('type', 'not in', ('delivery', 'invoice', 'other')), '|', ('parent_id', '=', False), ('is_company', '=', True)]"
+                       placeholder="Automático desde Venta/Entrega o selecciona aquí..."
+                       options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
