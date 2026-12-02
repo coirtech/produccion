@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_production_lot_form_qr_traceability" model="ir.ui.view">
+        <field name="name">stock.lot.form.qr.traceability</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <separator string="QR Trazabilidad Pública"/>
+                <group name="qr_public_traceability_group">
+                    <group>
+                        <field name="qr_traceability_url" widget="url" readonly="1"/>
+                        <field name="qr_parent_lot_id" invisible="not qr_parent_lot_id"/>
+                        <field name="qr_fixed_qty" invisible="qr_fixed_qty &lt;= 0"/>
+                        <field name="qr_partner_id" domain="[('type', 'not in', ('delivery', 'invoice', 'other')), '|', ('parent_id', '=', False), ('is_company', '=', True)]" options="{'no_create': True}"/>
+                        <field name="qr_access_token" groups="base.group_no_one"/>
+                    </group>
+                    <group>
+                        <field name="qr_code_image" widget="image" class="oe_avatar" readonly="1"/>
+                    </group>
+                </group>
+                <div class="mt-2 mb-3">
+                    <button name="action_open_qr_label_wizard"
+                            type="object"
+                            string="Imprimir / Dividir Etiqueta QR"
+                            class="btn btn-primary me-2"
+                            icon="fa-qrcode"/>
+                    <button name="action_open_public_traceability"
+                            type="object"
+                            string="Ver Ficha Pública"
+                            class="btn btn-secondary me-2"
+                            icon="fa-external-link"/>
+                    <button name="action_regenerate_qr_token"
+                            type="object"
+                            string="Regenerar Token"
+                            class="btn btn-link text-danger"
+                            confirm="¿Seguro que deseas regenerar el token? Los códigos QR impresos anteriormente de este lote dejarán de funcionar."/>
+                </div>
+                <div invisible="not qr_child_lot_ids" class="mt-3">
+                    <separator string="Sub-lotes / Entregas Generadas de este Lote"/>
+                    <field name="qr_child_lot_ids" readonly="1">
+                        <list>
+                            <field name="name" string="Sub-lote"/>
+                            <field name="qr_fixed_qty" string="Piezas Asignadas"/>
+                            <field name="qr_partner_id" string="Cliente"/>
+                            <field name="create_date" string="Fecha"/>
+                            <button name="action_open_public_traceability"
+                                    type="object"
+                                    string="Ver QR Web"
+                                    icon="fa-external-link"
+                                    class="btn-link"/>
+                            <button name="action_print_single_lot_qr"
+                                    type="object"
+                                    string="Imprimir PDF"
+                                    icon="fa-print"
+                                    class="btn-link"/>
+                        </list>
+                    </field>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

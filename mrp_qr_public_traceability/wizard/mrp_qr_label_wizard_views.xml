@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mrp_qr_label_wizard_form" model="ir.ui.view">
+        <field name="name">mrp.qr.label.wizard.form</field>
+        <field name="model">mrp.qr.label.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Etiqueta QR y División por Entregas">
+                <group>
+                    <group>
+                        <field name="production_id" invisible="not production_id"/>
+                        <field name="allowed_lot_ids" invisible="1"/>
+                        <field name="has_existing_sublots" invisible="1"/>
+                        <field name="lot_id" options="{'no_create': True}"/>
+                        <field name="product_id"/>
+                    </group>
+                    <group>
+                        <field name="default_partner_id" domain="[('type', 'not in', ('delivery', 'invoice', 'other')), '|', ('parent_id', '=', False), ('is_company', '=', True)]" options="{'no_create': True}"/>
+                        <field name="available_qty" readonly="1"/>
+                    </group>
+                </group>
+
+                <separator string="¿Cómo deseas generar las etiquetas QR?"/>
+                <group>
+                    <field name="mode" widget="radio" nolabel="1" colspan="2"/>
+                </group>
+
+                <!-- Sección: Dividir en Entregas -->
+                <div invisible="mode != 'split'">
+                    <div class="alert alert-info py-2 mb-2" role="status">
+                        Ingresa las entregas que deseas separar ahora (ej. 2,000 y 1,000, o solo una parte y deja el resto para futuras entregas).
+                        <strong>Los códigos QR generados anteriormente nunca cambian.</strong>
+                    </div>
+                    <field name="line_ids" context="{'default_partner_id': default_partner_id}">
+                        <list editable="bottom">
+                            <field name="lot_name" placeholder="Automático (ej. LOTE-01)"/>
+                            <field name="quantity"/>
+                            <field name="partner_id" domain="[('type', 'not in', ('delivery', 'invoice', 'other')), '|', ('parent_id', '=', False), ('is_company', '=', True)]" options="{'no_create': True}" placeholder="Mismo cliente por defecto"/>
+                        </list>
+                    </field>
+                    <group class="oe_subtotal_footer">
+                        <field name="total_split_qty" readonly="1"/>
+                        <field name="remaining_after_split_qty" readonly="1"/>
+                    </group>
+                </div>
+
+                <!-- Sección: Reimprimir Sub-lotes ya existentes -->
+                <div invisible="mode != 'reprint'">
+                    <div invisible="has_existing_sublots" class="alert alert-warning py-2">
+                        Este lote aún no tiene sub-lotes divididos anteriormente. Usa la opción de <strong>Dividir en entregas</strong> primero.
+                    </div>
+                    <field name="reprint_lot_ids"
+                           invisible="not has_existing_sublots"
+                           domain="[('qr_parent_lot_id', '=', lot_id)]"
+                           options="{'no_create': True}">
+                        <list>
+                            <field name="name" string="Sub-lote"/>
+                            <field name="qr_fixed_qty" string="Piezas"/>
+                            <field name="qr_partner_id" string="Cliente"/>
+                            <field name="create_date" string="Fecha Creación"/>
+                        </list>
+                    </field>
+                </div>
+
+                <footer>
+                    <button name="action_confirm_and_print"
+                            type="object"
+                            string="Imprimir Etiqueta QR"
+                            class="btn-primary"
+                            invisible="mode != 'direct'"/>
+                    <button name="action_confirm_and_print"
+                            type="object"
+                            string="Dividir e Imprimir Etiquetas QR"
+                            class="btn-primary"
+                            invisible="mode != 'split'"/>
+                    <button name="action_confirm_and_print"
+                            type="object"
+                            string="Reimprimir Seleccionados"
+                            class="btn-primary"
+                            invisible="mode != 'reprint'"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

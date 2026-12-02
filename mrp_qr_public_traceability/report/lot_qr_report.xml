@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_lot_qr_label" model="report.paperformat">
+        <field name="name">Etiqueta Trazabilidad QR (100x70mm)</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_height">70</field>
+        <field name="page_width">100</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">4</field>
+        <field name="margin_bottom">4</field>
+        <field name="margin_left">4</field>
+        <field name="margin_right">4</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_lot_qr_traceability" model="ir.actions.report">
+        <field name="name">Etiqueta QR de Trazabilidad</field>
+        <field name="model">stock.lot</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">mrp_qr_public_traceability.report_lot_qr_label_doc</field>
+        <field name="report_file">mrp_qr_public_traceability.report_lot_qr_label_doc</field>
+        <field name="paperformat_id" ref="mrp_qr_public_traceability.paperformat_lot_qr_label"/>
+        <field name="print_report_name">'QR_Trazabilidad_%s' % (object.name)</field>
+        <field name="binding_model_id" ref="stock.model_stock_lot"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_lot_qr_label_doc">
+        <t t-call="web.basic_layout">
+            <t t-foreach="docs" t-as="lot">
+                <t t-set="dummy" t-value="lot._ensure_qr_token()"/>
+                <t t-set="trace_info" t-value="lot._get_public_traceability_data()"/>
+                <div class="page" style="page-break-after: always; font-family: sans-serif; border: 1px solid #000; padding: 6px;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td style="width: 58%; vertical-align: middle; padding-right: 6px;">
+                                <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: #444;">
+                                    <span t-out="trace_info['company'].name"/>
+                                </div>
+                                <div style="font-size: 12px; font-weight: bold; margin-top: 4px; line-height: 1.2;">
+                                    <span t-out="trace_info['product_name']"/>
+                                </div>
+                                <div style="margin-top: 8px; font-size: 10px;">
+                                    <strong>LOTE / SERIE:</strong><br/>
+                                    <span style="font-size: 12px; font-weight: bold;" t-out="lot.name"/>
+                                </div>
+                                <div style="margin-top: 6px; font-size: 10px;">
+                                    <strong>PIEZAS:</strong>
+                                    <span t-out="trace_info['produced_qty_str']"/>
+                                    <span t-if="trace_info['produced_uom']" t-out="' ' + trace_info['produced_uom']"/>
+                                </div>
+                            </td>
+                            <td style="width: 42%; text-align: center; vertical-align: middle;">
+                                <img t-if="lot.qr_code_base64"
+                                     t-att-src="'data:image/png;base64,' + lot.qr_code_base64"
+                                     style="width: 125px; height: 125px;"
+                                     alt="QR"/>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
