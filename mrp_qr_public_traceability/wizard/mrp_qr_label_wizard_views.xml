@@ -39,9 +39,30 @@
                 <!-- Sección: Dividir en Entregas -->
                 <div invisible="mode != 'split'">
                     <div class="alert alert-info py-2 mb-2" role="status">
-                        Ingresa las entregas que deseas separar ahora (ej. 2,000 y 1,000, o solo una parte y deja el resto para futuras entregas).
+                        Ingresa las entregas manualmente en la tabla o genera varios sub-lotes iguales de una sola vez.
                         <strong>Los códigos QR generados anteriormente nunca cambian.</strong>
                     </div>
+
+                    <!-- Bloque de generación masiva de sub-lotes -->
+                    <div class="p-3 mb-3 rounded border bg-light">
+                        <div class="fw-bold mb-2">Generación rápida de varios sub-lotes a la vez</div>
+                        <group class="mb-0">
+                            <group>
+                                <field name="batch_sublot_count" placeholder="Ej. 10"/>
+                            </group>
+                            <group>
+                                <field name="batch_sublot_qty" placeholder="Ej. 150"/>
+                            </group>
+                        </group>
+                        <div class="mt-2">
+                            <button name="action_generate_batch_lines"
+                                    type="object"
+                                    string="Generar Líneas"
+                                    icon="fa-list-ol"
+                                    class="btn btn-secondary btn-sm"/>
+                        </div>
+                    </div>
+
                     <field name="line_ids" context="{'default_partner_id': default_partner_id}">
                         <list editable="bottom">
                             <field name="lot_name" placeholder="Automático (ej. LOTE-01)"/>

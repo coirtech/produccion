@@ -61,6 +61,16 @@ class MrpQrLabelWizard(models.TransientModel):
         default='direct',
         required=True,
     )
+    batch_sublot_count = fields.Integer(
+        string='Cantidad de Sub-lotes',
+        default=0,
+        help='Cantidad de sub-lotes iguales que deseas generar de una sola vez (ej. 10).',
+    )
+    batch_sublot_qty = fields.Float(
+        string='Piezas por Sub-lote',
+        default=0.0,
+        help='Cantidad de piezas que tendrá cada sub-lote generado (ej. 150).',
+    )
     line_ids = fields.One2many(
         'mrp.qr.label.wizard.line',
         'wizard_id',
@@ -164,6 +174,63 @@ class MrpQrLabelWizard(models.TransientModel):
                     'partner_id': self.default_partner_id.id if self.default_partner_id else False,
                 }),
             ]
+
+    def _populate_batch_lines(self):
+        """Genera automáticamente N líneas consecutivas con la cantidad de piezas indicada."""
+        self.ensure_one()
+        if not self.lot_id:
+            raise UserError('Selecciona primero un Lote Origen.')
+        if self.batch_sublot_count <= 0:
+            raise UserError('Ingresa una Cantidad de Sub-lotes mayor a 0 (por ejemplo, 5 o 10).')
+        if self.batch_sublot_qty <= 0:
+            raise UserError('Ingresa una cantidad de Piezas por Sub-lote mayor a 0.')
+
+        available = self.lot_id._get_available_qty_to_split()
+        total_batch = self.batch_sublot_count * self.batch_sublot_qty
+        if total_batch - available > 1e-5:
+            raise UserError(
+                f"El total solicitado ({self.batch_sublot_count} sub-lotes × {self.batch_sublot_qty:,.2f} = "
+                f"{total_batch:,.2f} piezas) supera el saldo disponible en el lote {self.lot_id.name} ({available:,.2f} piezas)."
+            )
+
+        existing_lots = self.env['stock.lot'].sudo().search([
+            ('product_id', '=', self.lot_id.product_id.id),
+            ('name', '=like', f"{self.lot_id.name}-%"),
+        ])
+        taken_names = set(existing_lots.mapped('name'))
+
+        idx = len(self.lot_id.qr_child_lot_ids) + 1
+        partner_id = self.default_partner_id.id if self.default_partner_id else False
+        commands = [(5, 0, 0)]
+
+        for _ in range(self.batch_sublot_count):
+            while True:
+                candidate = f"{self.lot_id.name}-{idx:02d}"
+                idx += 1
+                if candidate not in taken_names:
+                    taken_names.add(candidate)
+                    break
+            commands.append((0, 0, {
+                'lot_name': candidate,
+                'quantity': self.batch_sublot_qty,
+                'partner_id': partner_id,
+            }))
+
+        self.write({'line_ids': commands})
+
+    def action_generate_batch_lines(self):
+        """Botón para llenar la tabla de sub-lotes de forma masiva manteniendo abierta la ventana."""
+        self.ensure_one()
+        self._populate_batch_lines()
+        return {
+            'name': 'Etiqueta QR y División por Entregas',
+            'type': 'ir.actions.act_window',
+            'res_model': 'mrp.qr.label.wizard',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': dict(self.env.context),
+        }
 
     def _move_stock_to_sublot(self, source_lot, sub_lot, qty_to_move):
         """Transfiere la existencia física en almacén (stock.quant) del lote origen al nuevo sub-lote."""
@@ -288,8 +355,15 @@ class MrpQrLabelWizard(models.TransientModel):
 
         # MODO 3: Dividir en entregas (crear sub-lotes independientes)
         valid_lines = self.line_ids.filtered(lambda l: l.quantity > 0)
+        if not valid_lines and self.batch_sublot_count > 0 and self.batch_sublot_qty > 0:
+            self._populate_batch_lines()
+            valid_lines = self.line_ids.filtered(lambda l: l.quantity > 0)
+
         if not valid_lines:
-            raise UserError('Ingresa al menos una línea con cantidad mayor a 0 para dividir el lote.')
+            raise UserError(
+                'Ingresa al menos una línea con cantidad mayor a 0, o usa la opción de Generación Rápida '
+                '(Cantidad de Sub-lotes y Piezas por Sub-lote) para dividir el lote.'
+            )
 
         available = self.lot_id._get_available_qty_to_split()
         total_requested = sum(valid_lines.mapped('quantity'))
