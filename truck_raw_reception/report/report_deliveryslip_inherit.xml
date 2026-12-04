@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_delivery_document_inherit_truck_info" inherit_id="stock.report_delivery_document">
+        <xpath expr="//div[@id='informations']" position="after">
+            <div t-if="o.truck_plate or o.driver_name or o.seal_number" class="row mt-3 mb-3 p-2 border rounded bg-light" name="div_truck_reception_info">
+                <div class="col-12 mb-2 border-bottom pb-1">
+                    <strong>Datos de Recepción y Transporte en Andén</strong>
+                </div>
+                <div class="col-4">
+                    <div><strong>Placas Camión:</strong> <span t-field="o.truck_plate"/></div>
+                    <div><strong>Caja:</strong> <span t-field="o.trailer_box"/></div>
+                    <div><strong>Línea:</strong> <span t-field="o.carrier_line"/></div>
+                </div>
+                <div class="col-4">
+                    <div><strong>Chofer:</strong> <span t-field="o.driver_name"/></div>
+                    <div><strong>Celular:</strong> <span t-field="o.driver_phone"/></div>
+                </div>
+                <div class="col-4">
+                    <div><strong>Sello:</strong> <span t-field="o.seal_number"/></div>
+                    <div><strong>Recibido por vigilancia:</strong> <span t-field="o.reception_employee_id"/></div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

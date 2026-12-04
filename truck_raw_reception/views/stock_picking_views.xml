@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_inherit_truck_plate" model="ir.ui.view">
+        <field name="name">stock.picking.form.inherit.truck.plate</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="truck_plate" placeholder="Ej. JN-45-821"/>
+                <field name="trailer_box" placeholder="Ej. CAJA-04"/>
+                <field name="carrier_line" placeholder="Línea transportista"/>
+                <field name="driver_name" placeholder="Nombre del chofer"/>
+                <field name="driver_phone" placeholder="Teléfono celular"/>
+                <field name="seal_number" placeholder="Número de sello"/>
+                <field name="reception_employee_id" string="Recibido por vigilancia" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

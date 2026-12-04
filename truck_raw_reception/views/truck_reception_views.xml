@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_truck_reception_list" model="ir.ui.view">
+        <field name="name">truck.reception.list</field>
+        <field name="model">truck.reception</field>
+        <field name="arch" type="xml">
+            <list string="Bitácora de Recepción en Andén" create="0" edit="0">
+                <field name="reception_date"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="purchase_id"/>
+                <field name="partner_id"/>
+                <field name="truck_plate" decoration-bf="1"/>
+                <field name="trailer_box"/>
+                <field name="carrier_line"/>
+                <field name="driver_name"/>
+                <field name="driver_phone"/>
+                <field name="seal_number"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="qty_received" sum="Total Recibido"/>
+                <field name="uom_id"/>
+                <field name="warehouse_id"/>
+                <field name="employee_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_truck_reception_form" model="ir.ui.view">
+        <field name="name">truck.reception.form</field>
+        <field name="model">truck.reception</field>
+        <field name="arch" type="xml">
+            <form string="Detalle de Recepción en Andén" create="0" edit="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Datos del Transporte">
+                            <field name="reception_date"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="purchase_id"/>
+                            <field name="partner_id"/>
+                            <field name="picking_id"/>
+                            <field name="truck_plate"/>
+                            <field name="trailer_box"/>
+                            <field name="carrier_line"/>
+                            <field name="driver_name"/>
+                            <field name="driver_phone"/>
+                            <field name="seal_number"/>
+                            <field name="employee_id"/>
+                        </group>
+                        <group string="Materia Prima Recibida">
+                            <field name="product_id"/>
+                            <field name="lot_id"/>
+                            <field name="qty_received"/>
+                            <field name="uom_id"/>
+                            <field name="warehouse_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Foto de Evidencia">
+                            <field name="evidence_image" widget="image" class="w-50"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_truck_reception_search" model="ir.ui.view">
+        <field name="name">truck.reception.search</field>
+        <field name="model">truck.reception</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Recepciones">
+                <field name="name"/>
+                <field name="purchase_id"/>
+                <field name="partner_id"/>
+                <field name="truck_plate"/>
+                <field name="trailer_box"/>
+                <field name="driver_name"/>
+                <field name="seal_number"/>
+                <field name="carrier_line"/>
+                <field name="lot_id"/>
+                <field name="product_id"/>
+                <field name="employee_id"/>
+                <filter string="Fecha de Recepción" name="filter_reception_date" date="reception_date"/>
+                <separator/>
+                <filter string="Proveedor" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                <filter string="Línea Transportista" name="group_line" context="{'group_by': 'carrier_line'}"/>
+                <filter string="Materia Prima" name="group_product" context="{'group_by': 'product_id'}"/>
+                <filter string="Almacén" name="group_warehouse" context="{'group_by': 'warehouse_id'}"/>
+                <filter string="Recibido por vigilancia" name="group_employee" context="{'group_by': 'employee_id'}"/>
+                <filter string="Fecha" name="group_date" context="{'group_by': 'reception_date:day'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_truck_reception_log" model="ir.actions.act_window">
+        <field name="name">Bitácora de Recepción en Andén</field>
+        <field name="res_model">truck.reception</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_truck_reception_search"/>
+    </record>
+
+    <menuitem id="menu_truck_reception_log"
+              name="Bitácora de Recepción en Andén"
+              parent="stock.menu_stock_transfers"
+              action="action_truck_reception_log"
+              sequence="25"/>
+</odoo>
