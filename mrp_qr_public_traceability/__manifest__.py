@@ -1,6 +1,6 @@
 {
     'name': 'MRP QR Public Traceability',
-    'version': '19.0.1.2.6',
+    'version': '19.0.1.2.9',
     'category': 'Manufacturing/Manufacturing',
     'summary': 'QR con URL pública de trazabilidad y división de lotes por entregas (Empresa, Cliente, Piezas, OF, OT, Empleado e Insumos)',
     'description': '''
