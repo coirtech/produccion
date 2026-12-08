@@ -1,0 +1,42 @@
+# Translation of Odoo Server.
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: stock_no_negative
+#: model:ir.model.fields,field_description:stock_no_negative.field_product_category__allow_negative_stock
+#: model:ir.model.fields,field_description:stock_no_negative.field_product_product__allow_negative_stock
+#: model:ir.model.fields,field_description:stock_no_negative.field_product_template__allow_negative_stock
+#: model:ir.model.fields,field_description:stock_no_negative.field_stock_location__allow_negative_stock
+msgid "Allow Negative Stock"
+msgstr "Permitir stock negativo"
+
+#. module: stock_no_negative
+#: model_terms:ir.ui.view,arch_db:stock_no_negative.product_category_form_view_inherit
+msgid "Inventory Control"
+msgstr "Control de inventario"
+
+#. module: stock_no_negative
+#. odoo-python
+#: code:addons/stock_no_negative/models/stock_quant.py:0
+#, python-format
+msgid " lot '%s'"
+msgstr " lote '%s'"
+
+#. module: stock_no_negative
+#. odoo-python
+#: code:addons/stock_no_negative/models/stock_quant.py:0
+#, python-format
+msgid ""
+"You cannot validate this stock operation because the stock level of the "
+"product '%(name)s'%(name_lot)s would become negative (%(q_quantity)s) on the"
+" stock location '%(complete_name)s' and negative stock is not allowed for "
+"this product and/or location."
+msgstr ""
+"No puedes validar esta operación porque el stock del producto "
+"'%(name)s'%(name_lot)s quedaría en negativo (%(q_quantity)s) en la ubicación "
+"'%(complete_name)s', y no se permite el stock negativo para este producto o ubicación."
