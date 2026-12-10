@@ -1,5 +1,8 @@
 import base64
+import hashlib
+import hmac
 import io
+import urllib.parse
 import uuid
 from odoo import api, fields, models
 
@@ -70,6 +73,39 @@ class StockLot(models.Model):
             if not lot.qr_access_token:
                 lot.sudo().write({'qr_access_token': uuid.uuid4().hex})
 
+    def _compute_bulto_qr_signature(self, qty_val, bulto_idx=0, bulto_total=0):
+        """Firma HMAC-SHA256 para enlaces de bulto (?qty=...&b=...&t=...&sig=...) sin dividir el lote en inventario."""
+        self.ensure_one()
+        self._ensure_qr_token()
+        secret = self.env['ir.config_parameter'].sudo().get_param('database.secret', '') or 'mrp-qr-secret'
+        qty_norm = f"{float(qty_val):.6f}"
+        payload = f"{self.id}:{self.qr_access_token}:{qty_norm}:{int(bulto_idx)}:{int(bulto_total)}"
+        return hmac.new(secret.encode('utf-8'), payload.encode('utf-8'), hashlib.sha256).hexdigest()[:24]
+
+    def _verify_bulto_qr_signature(self, qty_val, bulto_idx, bulto_total, signature):
+        self.ensure_one()
+        if not signature or not self.qr_access_token:
+            return False
+        expected = self._compute_bulto_qr_signature(qty_val, bulto_idx=bulto_idx, bulto_total=bulto_total)
+        return hmac.compare_digest(expected, str(signature))
+
+    def _get_bulto_qr_url_and_b64(self, qty_val, bulto_idx=0, bulto_total=0):
+        self.ensure_one()
+        self._ensure_qr_token()
+        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+        sig = self._compute_bulto_qr_signature(qty_val, bulto_idx=bulto_idx, bulto_total=bulto_total)
+        params = {
+            'qty': f"{float(qty_val):g}",
+            'sig': sig,
+        }
+        if bulto_idx and bulto_total:
+            params['b'] = int(bulto_idx)
+            params['t'] = int(bulto_total)
+        query_str = urllib.parse.urlencode(params)
+        full_url = f"{base_url}/trazabilidad/{self.id}/{self.qr_access_token}?{query_str}"
+        b64_str = self._generate_qr_base64_str(full_url)
+        return full_url, b64_str
+
     def _generate_qr_base64_str(self, url):
         if not url:
             return False
@@ -97,7 +133,7 @@ class StockLot(models.Model):
         base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
         for lot in self:
             token = lot.qr_access_token or ''
-            if token and lot.id:
+            if token and isinstance(lot.id, int) and lot.id:
                 full_url = f"{base_url}/trazabilidad/{lot.id}/{token}"
                 b64_str = lot._generate_qr_base64_str(full_url)
                 lot.qr_traceability_url = full_url
@@ -135,7 +171,9 @@ class StockLot(models.Model):
         p = partner.sudo()
         if p.commercial_partner_id:
             p = p.commercial_partner_id
-        while p.parent_id and not p.is_company:
+        visited = set()
+        while p.parent_id and not p.is_company and p.id not in visited:
+            visited.add(p.id)
             p = p.parent_id
         return p
 
@@ -158,12 +196,18 @@ class StockLot(models.Model):
         raw_partner = self.qr_partner_id or (mo._get_traceability_customer_record(lot=self) if mo else self.env['res.partner'])
         partner = self._get_main_customer_partner(raw_partner)
         return {
-            'name': 'Etiqueta QR y División por Entregas',
+            'name': 'Impresión de Etiquetas QR de Trazabilidad',
             'type': 'ir.actions.act_window',
             'res_model': 'mrp.qr.label.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {
+                **self.env.context,
+                'allowed_company_ids': list(set(
+                    self.env.companies.ids
+                    + ([mo.company_id.id] if mo and mo.company_id else [])
+                    + ([self.company_id.id] if self.company_id else [])
+                )),
                 'default_production_id': mo.id if mo else False,
                 'default_lot_id': self.id,
                 'default_default_partner_id': partner.id if partner else False,
@@ -293,7 +337,7 @@ class StockLot(models.Model):
             return LotSudo.company_id
         return self.env.company
 
-    def _get_public_traceability_data(self):
+    def _get_public_traceability_data(self, override_qty=None, bulto_label=''):
         """Consolida Empresa, Cliente, Piezas Producidas, Fecha de Registro, OF, OTs + Empleados y Lotes de insumos."""
         self.ensure_one()
         LotSudo = self.sudo()
@@ -339,23 +383,41 @@ class StockLot(models.Model):
 
             components_info = []
             seen_comp_lots = set()
-            raw_move_lines = mo.move_raw_ids.filtered(lambda m: m.state != 'cancel').mapped('move_line_ids').filtered(
-                lambda ml: ml.state == 'done' or getattr(ml, 'quantity', 0.0) > 0
-            )
-            for ml in raw_move_lines:
-                qty_val = ml.quantity if 'quantity' in ml._fields else getattr(ml, 'qty_done', 0.0)
-                if qty_val <= 0:
-                    continue
-                prod_clean_name = self._clean_product_name(ml.product_id)
-                lot_label = ml.lot_id.name if ml.lot_id else 'Sin lote / Granel'
-                dedup_key = (ml.product_id.id, lot_label)
-                if dedup_key in seen_comp_lots:
-                    continue
-                seen_comp_lots.add(dedup_key)
-                components_info.append({
-                    'product_name': prod_clean_name,
-                    'lot_name': lot_label,
-                })
+            active_raw_moves = mo.move_raw_ids.filtered(lambda m: m.state != 'cancel')
+            for raw_move in active_raw_moves:
+                move_has_detail = False
+                valid_mls = raw_move.move_line_ids.filtered(
+                    lambda ml: ml.state == 'done' or getattr(ml, 'quantity', 0.0) > 0
+                )
+                for ml in valid_mls:
+                    qty_val = ml.quantity if 'quantity' in ml._fields else getattr(ml, 'qty_done', 0.0)
+                    if qty_val <= 0:
+                        continue
+                    move_has_detail = True
+                    prod_clean_name = self._clean_product_name(ml.product_id)
+                    lot_label = ml.lot_id.name if ml.lot_id else 'Sin lote / Granel'
+                    dedup_key = (ml.product_id.id, lot_label)
+                    if dedup_key in seen_comp_lots:
+                        continue
+                    seen_comp_lots.add(dedup_key)
+                    components_info.append({
+                        'product_name': prod_clean_name,
+                        'lot_name': lot_label,
+                    })
+                if not move_has_detail:
+                    move_qty = getattr(raw_move, 'quantity', 0.0)
+                    if move_qty <= 0 and raw_move.state == 'done':
+                        move_qty = raw_move.product_uom_qty
+                    if move_qty > 0:
+                        prod_clean_name = self._clean_product_name(raw_move.product_id)
+                        lot_label = 'Sin lote / Granel'
+                        dedup_key = (raw_move.product_id.id, lot_label)
+                        if dedup_key not in seen_comp_lots:
+                            seen_comp_lots.add(dedup_key)
+                            components_info.append({
+                                'product_name': prod_clean_name,
+                                'lot_name': lot_label,
+                            })
 
             date_done = getattr(mo, 'date_finished', False) or getattr(mo, 'date_start', False)
             mo_data_list.append({
@@ -372,19 +434,22 @@ class StockLot(models.Model):
         #    - Si no se volvió a subdividir, muestra su qr_fixed_qty inmutable (nunca cambia aunque el padre se divida N veces).
         #    - Si este sub-lote a su vez se subdividió, descuenta únicamente sus propios hijos directos.
         # 2) Si es el lote padre original: muestra su cantidad producida menos lo repartido a sub-lotes (si queda saldo > 0).
-        children_allocated = sum(LotSudo.qr_child_lot_ids.mapped('qr_fixed_qty'))
-        if LotSudo.qr_fixed_qty > 0:
-            if children_allocated > 0 and children_allocated < LotSudo.qr_fixed_qty:
-                display_qty = LotSudo.qr_fixed_qty - children_allocated
-            else:
-                display_qty = LotSudo.qr_fixed_qty
+        if override_qty is not None and float(override_qty) > 0:
+            display_qty = float(override_qty)
         else:
-            if total_produced_qty <= 0 and hasattr(LotSudo, 'product_qty') and LotSudo.product_qty > 0:
-                total_produced_qty = LotSudo.product_qty
-            if children_allocated > 0 and children_allocated < total_produced_qty:
-                display_qty = total_produced_qty - children_allocated
+            children_allocated = sum(LotSudo.qr_child_lot_ids.mapped('qr_fixed_qty'))
+            if LotSudo.qr_fixed_qty > 0:
+                if children_allocated > 0 and children_allocated < LotSudo.qr_fixed_qty:
+                    display_qty = LotSudo.qr_fixed_qty - children_allocated
+                else:
+                    display_qty = LotSudo.qr_fixed_qty
             else:
-                display_qty = total_produced_qty
+                if total_produced_qty <= 0 and hasattr(LotSudo, 'product_qty') and LotSudo.product_qty > 0:
+                    total_produced_qty = LotSudo.product_qty
+                if children_allocated > 0 and children_allocated < total_produced_qty:
+                    display_qty = total_produced_qty - children_allocated
+                else:
+                    display_qty = total_produced_qty
 
         # Respaldo directo por entrega de salida si no hubo OF o la OF no tenía cliente
         if not customer_partner:
@@ -401,6 +466,7 @@ class StockLot(models.Model):
 
         return {
             'lot_name': LotSudo.name,
+            'bulto_label': bulto_label or '',
             'product_name': self._clean_product_name(LotSudo.product_id),
             'company': LotSudo._get_traceability_company(productions=productions),
             'customer_name': customer_name or 'No especificado',

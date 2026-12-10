@@ -22,7 +22,7 @@
                 <div class="mt-2 mb-3">
                     <button name="action_open_qr_label_wizard"
                             type="object"
-                            string="Imprimir / Dividir Etiqueta QR"
+                            string="Imprimir Etiquetas QR"
                             class="btn btn-primary me-2"
                             icon="fa-qrcode"/>
                     <button name="action_open_public_traceability"

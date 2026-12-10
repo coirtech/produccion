@@ -19,7 +19,9 @@ class MrpProduction(models.Model):
         p = partner.sudo()
         if p.commercial_partner_id:
             p = p.commercial_partner_id
-        while p.parent_id and not p.is_company:
+        visited = set()
+        while p.parent_id and not p.is_company and p.id not in visited:
+            visited.add(p.id)
             p = p.parent_id
         return p
 
@@ -110,7 +112,7 @@ class MrpProduction(models.Model):
         lots._ensure_qr_token()
         partner = self._get_traceability_customer_record(lot=lots[0])
         return {
-            'name': 'Etiqueta QR y División por Entregas',
+            'name': 'Impresión de Etiquetas QR de Trazabilidad',
             'type': 'ir.actions.act_window',
             'res_model': 'mrp.qr.label.wizard',
             'view_mode': 'form',

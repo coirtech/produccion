@@ -1,13 +1,12 @@
 {
     'name': 'MRP QR Public Traceability',
-    'version': '19.0.1.2.9',
+    'version': '19.0.1.3.6',
     'category': 'Manufacturing/Manufacturing',
-    'summary': 'QR con URL pública de trazabilidad y división de lotes por entregas (Empresa, Cliente, Piezas, OF, OT, Empleado e Insumos)',
+    'summary': 'QR con URL pública de trazabilidad e impresión por bulto/tarima sin dividir inventario (Empresa, Cliente, Piezas, OF, OT, Empleado e Insumos)',
     'description': '''
-        Módulo para Odoo 19 (Odoo.sh) que consolida la genealogía inversa de un lote fabricado y permite dividirlo en múltiples entregas:
-        - Asistente al generar el QR para imprimir el lote completo o dividirlo en N sub-lotes / entregas (ej. 3,000 en 2,000 y 1,000, o en 3+ entregas sucesivas).
-        - Cada sub-lote conserva su propio QR permanente y su cantidad fija de piezas sin alterar los QR generados previamente, descontando el inventario real del lote origen.
-        - Encabezado público en orden: Empresa | Cliente | Piezas Producidas | Fecha de Registro.
+        Módulo para Odoo 19 (Odoo.sh) que consolida la genealogía inversa de un lote fabricado:
+        - Impresión de etiqueta QR térmica (76x48mm) del lote completo o de múltiples etiquetas por bulto/tarima manteniendo 1 solo lote limpio en inventario.
+        - Ficha pública sin encabezado/logo del sitio web: Empresa | Cliente | Piezas Producidas | Fecha de Registro.
         - Orden de Fabricación (OF), Órdenes de Trabajo (OT) con Empleado Encargado y Lotes/Series de Insumos (sin SKU ni cantidades de fórmula).
     ''',
     'author': 'Custom Development',
