@@ -1,0 +1,604 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="public_truck_scanner_template" name="Escáner Público de Andén">
+        &lt;!DOCTYPE html&gt;
+        <html lang="es">
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+            <title>Recepción en Andén</title>
+            <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+            <script src="https://unpkg.com/html5-qrcode"></script>
+        </head>
+        <body class="bg-light">
+            <div class="container py-4" style="max-width: 640px;">
+                <h3 class="text-center fw-bold mb-3">Recepción de Materia Prima</h3>
+                <div id="alertBox" class="alert d-none shadow-sm" role="alert"></div>
+
+                <!-- Paso 1: PIN de Vigilancia -->
+                <div id="stepPin" class="card p-4 shadow-sm border-0">
+                    <label class="form-label fw-bold">Ingresa tu PIN de vigilancia:</label>
+                    <input type="password" inputmode="numeric" id="pinInput" class="form-control form-control-lg text-center mb-3" placeholder="****"/>
+                    <button id="btnLogin" class="btn btn-primary btn-lg w-100" onclick="loginPin()">Entrar</button>
+                </div>
+
+                <!-- Paso 2: Escaneo (Láser o Cámara) -->
+                <div id="stepScan" class="card p-4 shadow-sm border-0 d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <span class="small">Recibido por vigilancia: <strong id="empName"></strong></span>
+                        <button class="btn btn-sm btn-outline-danger" onclick="logout()">Salir</button>
+                    </div>
+
+                    <label class="form-label fw-bold">Escanea el código de barras de la materia prima:</label>
+                    <div class="input-group mb-2">
+                        <input type="text" id="barcodeInput" class="form-control form-control-lg" placeholder="Lector láser o escribe el código..."/>
+                        <button class="btn btn-primary" type="button" onclick="manualSearch()">Buscar</button>
+                    </div>
+
+                    <button id="btnCamera" class="btn btn-outline-dark btn-lg w-100 mb-3" type="button" onclick="toggleCamera()">
+                        Abrir Cámara para Código
+                    </button>
+
+                    <div id="cameraReader" class="mb-3 d-none rounded overflow-hidden"></div>
+                    <div id="productHeader" class="alert alert-info d-none py-2 fw-bold"></div>
+                    <div id="ordersList" class="d-grid gap-2"></div>
+                </div>
+
+                <!-- Paso 3: Kilos, Lote, Fecha de Vencimiento, Almacén, Datos de Transporte y Foto -->
+                <div id="stepValidate" class="card p-4 shadow-sm border-0 d-none">
+                    <div class="mb-3 pb-2 border-bottom">
+                        <h5 id="valPoName" class="text-primary fw-bold mb-1"></h5>
+                        <div id="valVendor" class="text-muted small"></div>
+                        <div id="valPicking" class="text-muted small"></div>
+                        <div id="valProduct" class="fw-bold mt-1"></div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Cantidad (<span id="valUom"></span>): <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0.01" id="qtyInput" class="form-control form-control-lg text-center fw-bold"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Número de Lote: <span class="text-danger">*</span></label>
+                            <input type="text" id="lotInput" class="form-control form-control-lg" placeholder="Ej. LOTE-COCO-01"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Fecha de Vencimiento <span class="text-muted fw-normal">(Opcional)</span>:</label>
+                            <input type="date" id="expDateInput" class="form-control form-control-lg"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Almacén de destino: <span class="text-danger">*</span></label>
+                            <select id="warehouseInput" class="form-select form-select-lg"></select>
+                        </div>
+                    </div>
+
+                    <hr class="my-3"/>
+                    <h6 class="text-secondary fw-bold mb-3">Datos Obligatorios del Transporte</h6>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Placas del Camión: <span class="text-danger">*</span></label>
+                            <input type="text" id="plateInput" class="form-control form-control-lg text-uppercase" placeholder="Ej. JN-45-821"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Caja: <span class="text-danger">*</span></label>
+                            <input type="text" id="boxInput" class="form-control form-control-lg text-uppercase" placeholder="Ej. CAJA-04"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Chofer: <span class="text-danger">*</span></label>
+                            <input type="text" id="driverInput" class="form-control form-control-lg" placeholder="Nombre completo"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Celular: <span class="text-danger">*</span></label>
+                            <input type="tel" id="phoneInput" class="form-control form-control-lg" placeholder="10 dígitos"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Sello: <span class="text-danger">*</span></label>
+                            <input type="text" id="sealInput" class="form-control form-control-lg text-uppercase" placeholder="Ej. SELLO-98231"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Línea: <span class="text-danger">*</span></label>
+                            <input type="text" id="lineInput" class="form-control form-control-lg text-uppercase" placeholder="Línea transportista"/>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Foto de Evidencia (Camión / Carga): <span class="text-danger">*</span></label>
+                        <input type="file" id="photoInput" accept="image/*" capture="environment" class="form-control form-control-lg"/>
+                        <div id="photoStatus" class="form-text text-muted d-none">Procesando imagen...</div>
+                        <div id="photoPreviewWrap" class="mt-2 text-center d-none">
+                            <img id="photoPreview" class="img-thumbnail" style="max-height: 180px;"/>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-secondary btn-lg flex-fill" type="button" onclick="backToScan()">Volver</button>
+                        <button id="btnSubmit" class="btn btn-success btn-lg flex-fill" type="button" onclick="validateReceipt()">Validar Recepción</button>
+                    </div>
+                </div>
+
+                <!-- Paso 4: Confirmación y Descarga de Recibo PDF -->
+                <div id="stepSuccess" class="card p-4 shadow-sm border-0 d-none">
+                    <div class="text-center mb-3">
+                        <div class="badge bg-success fs-6 px-3 py-2 mb-2">Recepción en Vigilancia Validada</div>
+                        <h4 id="donePickingName" class="fw-bold text-dark mb-1"></h4>
+                        <div id="donePoProduct" class="text-muted small"></div>
+                    </div>
+
+                    <div class="bg-light border rounded p-3 mb-3 small">
+                        <div class="mb-1"><strong>Almacén destino:</strong> <span id="doneWarehouse"></span></div>
+                        <div class="mb-1"><strong>Cantidad recibida:</strong> <span id="doneQty"></span></div>
+                        <div class="mb-1"><strong>Lote:</strong> <span id="doneLot"></span></div>
+                        <div id="doneExpRow" class="mb-1 d-none"><strong>Fecha de vencimiento:</strong> <span id="doneExp"></span></div>
+                        <div><strong>Placas camión:</strong> <span id="donePlate"></span></div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3 px-4 py-2 bg-white border rounded d-flex align-items-center gap-2">
+                        <input class="form-check-input ms-0 mt-0" type="checkbox" role="switch" id="chkShowTruckPdf" checked="checked" style="width: 2.5em; height: 1.3em;"/>
+                        <label class="form-check-label fw-bold ms-2" for="chkShowTruckPdf">
+                            Incluir datos de transportista en PDF
+                        </label>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button id="btnDownloadPdf" class="btn btn-primary btn-lg fw-bold" type="button" onclick="downloadReceiptPdf(false)">
+                            Descargar Recibo de Entrega (PDF)
+                        </button>
+                        <button id="btnOpenPdf" class="btn btn-outline-primary btn-lg" type="button" onclick="downloadReceiptPdf(true)">
+                            Abrir / Imprimir PDF
+                        </button>
+                        <hr class="my-2"/>
+                        <button class="btn btn-dark btn-lg" type="button" onclick="backToScan()">
+                            Escanear Siguiente Materia Prima
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                let currentPin = "";
+                let currentProductId = null;
+                let currentProductName = "";
+                let selectedOrder = null;
+                let lastValidatedLogId = null;
+                let lastValidatedPickingName = "";
+                let html5QrCode = null;
+                let cameraActive = false;
+                let compressedPhotoBase64 = null;
+                let photoProcessing = false;
+                let inactivityTimer = null;
+                const INACTIVITY_LIMIT_MS = 5 * 60 * 1000;
+
+                function resetInactivityTimer() {
+                    if (inactivityTimer) clearTimeout(inactivityTimer);
+                    if (!currentPin) return;
+                    inactivityTimer = setTimeout(async () => {
+                        await logout();
+                        showAlert("Sesión cerrada automáticamente tras 5 minutos de inactividad.", "warning");
+                    }, INACTIVITY_LIMIT_MS);
+                }
+
+                ["click", "touchstart", "keydown", "input", "change"].forEach((evt) => {
+                    document.addEventListener(evt, resetInactivityTimer, { passive: true });
+                });
+
+                function showAlert(msg, type = "danger") {
+                    const box = document.getElementById("alertBox");
+                    box.className = `alert alert-${type} shadow-sm`;
+                    box.textContent = msg;
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+
+                function hideAlert() {
+                    document.getElementById("alertBox").className = "alert d-none";
+                }
+
+                async function postJson(url, payload) {
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        cache: "no-store",
+                        body: JSON.stringify(payload),
+                    });
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    return res.json();
+                }
+
+                document.getElementById("pinInput").addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") loginPin();
+                });
+
+                document.getElementById("photoInput").addEventListener("change", (e) => {
+                    const file = e.target.files[0];
+                    const statusEl = document.getElementById("photoStatus");
+                    if (!file) {
+                        compressedPhotoBase64 = null;
+                        photoProcessing = false;
+                        statusEl.classList.add("d-none");
+                        document.getElementById("photoPreviewWrap").classList.add("d-none");
+                        return;
+                    }
+                    photoProcessing = true;
+                    statusEl.classList.remove("d-none");
+
+                    const reader = new FileReader();
+                    reader.onerror = () => {
+                        photoProcessing = false;
+                        statusEl.classList.add("d-none");
+                        showAlert("No se pudo leer la foto seleccionada.");
+                    };
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onerror = () => {
+                            photoProcessing = false;
+                            statusEl.classList.add("d-none");
+                            showAlert("Formato de imagen no soportado por el navegador. Toma la foto directamente con la cámara.");
+                        };
+                        img.onload = () => {
+                            const maxDim = 1024;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w &gt; maxDim || h &gt; maxDim) {
+                                if (w &gt; h) {
+                                    h = Math.round((h * maxDim) / w);
+                                    w = maxDim;
+                                } else {
+                                    w = Math.round((w * maxDim) / h);
+                                    h = maxDim;
+                                }
+                            }
+                            const canvas = document.createElement("canvas");
+                            canvas.width = w;
+                            canvas.height = h;
+                            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                            compressedPhotoBase64 = canvas.toDataURL("image/jpeg", 0.78);
+                            photoProcessing = false;
+                            statusEl.classList.add("d-none");
+
+                            document.getElementById("photoPreview").src = compressedPhotoBase64;
+                            document.getElementById("photoPreviewWrap").classList.remove("d-none");
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                async function loginPin() {
+                    hideAlert();
+                    const btn = document.getElementById("btnLogin");
+                    btn.disabled = true;
+                    try {
+                        const pin = document.getElementById("pinInput").value.trim();
+                        const data = await postJson("/anden/api/auth", { pin });
+                        if (data.error) return showAlert(data.error);
+
+                        currentPin = pin;
+                        resetInactivityTimer();
+                        document.getElementById("empName").textContent = data.employee_name;
+                        document.getElementById("stepPin").classList.add("d-none");
+                        document.getElementById("stepSuccess").classList.add("d-none");
+                        document.getElementById("stepScan").classList.remove("d-none");
+                        document.getElementById("barcodeInput").focus();
+                    } catch (err) {
+                        showAlert("Error de conexión: " + err.message);
+                    } finally {
+                        btn.disabled = false;
+                    }
+                }
+
+                async function manualSearch() {
+                    const input = document.getElementById("barcodeInput");
+                    const code = input.value.trim();
+                    input.value = "";
+                    await processBarcode(code);
+                }
+
+                async function processBarcode(barcode) {
+                    hideAlert();
+                    if (!barcode) return;
+
+                    try {
+                        const data = await postJson("/anden/api/scan", { pin: currentPin, barcode });
+                        const list = document.getElementById("ordersList");
+                        const header = document.getElementById("productHeader");
+                        list.innerHTML = "";
+                        header.classList.add("d-none");
+
+                        if (data.error) return showAlert(data.error);
+
+                        currentProductId = data.product_id;
+                        currentProductName = data.product_name;
+                        header.textContent = `Materia Prima: ${data.product_name}`;
+                        header.classList.remove("d-none");
+
+                        data.orders.forEach((o) => {
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.className = "btn btn-outline-primary text-start p-3";
+
+                            const title = document.createElement("div");
+                            title.className = "fw-bold";
+                            title.textContent = `${o.po_name} (${o.company_name}) - ${o.vendor_name}`;
+
+                            const sub = document.createElement("small");
+                            sub.className = "text-muted d-block mt-1";
+                            const partialInfo = o.qty_received &gt; 0
+                                ? ` (Pedido: ${o.qty_ordered} ${o.uom} | Ya recibido: ${o.qty_received} ${o.uom})`
+                                : "";
+                            sub.textContent = `Recepción: ${o.picking_name} | Pendiente: ${o.qty_pending} ${o.uom}${partialInfo}`;
+
+                            btn.appendChild(title);
+                            btn.appendChild(sub);
+                            btn.onclick = () => selectOrder(o);
+                            list.appendChild(btn);
+                        });
+                    } catch (err) {
+                        showAlert("Error al consultar código: " + err.message);
+                    }
+                }
+
+                document.getElementById("barcodeInput").addEventListener("keydown", async (e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    await manualSearch();
+                });
+
+                async function toggleCamera() {
+                    if (cameraActive) {
+                        await stopCamera();
+                        return;
+                    }
+                    hideAlert();
+                    const readerEl = document.getElementById("cameraReader");
+                    readerEl.classList.remove("d-none");
+
+                    if (!html5QrCode) {
+                        html5QrCode = new Html5Qrcode("cameraReader");
+                    }
+
+                    try {
+                        await html5QrCode.start(
+                            { facingMode: "environment" },
+                            { fps: 10, qrbox: { width: 250, height: 150 } },
+                            async (decodedText) => {
+                                await stopCamera();
+                                await processBarcode(decodedText.trim());
+                            }
+                        );
+                        cameraActive = true;
+                        document.getElementById("btnCamera").textContent = "Cerrar Cámara";
+                    } catch (err) {
+                        readerEl.classList.add("d-none");
+                        showAlert("No se pudo abrir la cámara. Revisa los permisos del navegador.");
+                    }
+                }
+
+                async function stopCamera() {
+                    if (html5QrCode &amp;&amp; cameraActive) {
+                        try {
+                            await html5QrCode.stop();
+                        } catch (_) {}
+                        cameraActive = false;
+                    }
+                    document.getElementById("cameraReader").classList.add("d-none");
+                    document.getElementById("btnCamera").textContent = "Abrir Cámara para Código";
+                }
+
+                async function selectOrder(order) {
+                    await stopCamera();
+                    hideAlert();
+                    selectedOrder = order;
+                    compressedPhotoBase64 = null;
+                    photoProcessing = false;
+
+                    document.getElementById("valPoName").textContent = `${order.po_name} (${order.company_name})`;
+                    document.getElementById("valVendor").textContent = `Proveedor: ${order.vendor_name}`;
+                    document.getElementById("valPicking").textContent = `Recepción actual: ${order.picking_name} | Pendiente: ${order.qty_pending} ${order.uom}`;
+                    document.getElementById("valProduct").textContent = currentProductName;
+                    document.getElementById("valUom").textContent = order.uom;
+                    document.getElementById("qtyInput").value = order.qty_pending;
+                    document.getElementById("lotInput").value = "";
+                    document.getElementById("expDateInput").value = "";
+                    document.getElementById("plateInput").value = "";
+                    document.getElementById("boxInput").value = "";
+                    document.getElementById("driverInput").value = "";
+                    document.getElementById("phoneInput").value = "";
+                    document.getElementById("sealInput").value = "";
+                    document.getElementById("lineInput").value = "";
+                    document.getElementById("photoInput").value = "";
+                    document.getElementById("photoPreviewWrap").classList.add("d-none");
+
+                    const whSelect = document.getElementById("warehouseInput");
+                    whSelect.innerHTML = "";
+                    (order.warehouses || []).forEach((wh) => {
+                        const opt = document.createElement("option");
+                        opt.value = wh.id;
+                        opt.textContent = wh.name;
+                        if (order.default_warehouse_id &amp;&amp; wh.id === order.default_warehouse_id) {
+                            opt.selected = true;
+                        }
+                        whSelect.appendChild(opt);
+                    });
+
+                    document.getElementById("stepScan").classList.add("d-none");
+                    document.getElementById("stepSuccess").classList.add("d-none");
+                    document.getElementById("stepValidate").classList.remove("d-none");
+                }
+
+                async function validateReceipt() {
+                    hideAlert();
+                    if (photoProcessing) {
+                        return showAlert("Espera un segundo mientras termina de procesarse la foto.", "warning");
+                    }
+
+                    const payload = {
+                        pin: currentPin,
+                        po_id: selectedOrder.po_id,
+                        picking_id: selectedOrder.picking_id,
+                        product_id: currentProductId,
+                        qty_received: document.getElementById("qtyInput").value,
+                        lot_name: document.getElementById("lotInput").value.trim(),
+                        expiration_date: document.getElementById("expDateInput").value || "",
+                        warehouse_id: document.getElementById("warehouseInput").value,
+                        truck_plate: document.getElementById("plateInput").value.trim(),
+                        trailer_box: document.getElementById("boxInput").value.trim(),
+                        driver_name: document.getElementById("driverInput").value.trim(),
+                        driver_phone: document.getElementById("phoneInput").value.trim(),
+                        seal_number: document.getElementById("sealInput").value.trim(),
+                        carrier_line: document.getElementById("lineInput").value.trim(),
+                        evidence_image: compressedPhotoBase64,
+                    };
+
+                    if (!payload.qty_received || parseFloat(payload.qty_received) &lt;= 0) {
+                        return showAlert("Ingresa una cantidad recibida mayor a cero.");
+                    }
+                    if (!payload.lot_name || !payload.truck_plate || !payload.trailer_box ||
+                        !payload.driver_name || !payload.driver_phone || !payload.seal_number || !payload.carrier_line) {
+                        return showAlert("Todos los campos de lote y transporte (Placas, Caja, Chofer, Celular, Sello y Línea) son obligatorios.");
+                    }
+                    if (!payload.evidence_image) {
+                        return showAlert("Debes tomar la foto de evidencia del camión antes de validar.");
+                    }
+
+                    const btn = document.getElementById("btnSubmit");
+                    btn.disabled = true;
+                    btn.textContent = "Validando...";
+
+                    try {
+                        const res = await fetch("/anden/api/validate", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            cache: "no-store",
+                            body: JSON.stringify(payload),
+                        });
+
+                        if (!res.ok) {
+                            return showAlert(`Error del servidor (${res.status}). Revisa el log en Odoo.sh.`);
+                        }
+
+                        const data = await res.json();
+                        if (data.error) return showAlert(data.error);
+
+                        lastValidatedLogId = data.log_id;
+                        lastValidatedPickingName = data.picking_name || "Recepcion";
+
+                        document.getElementById("donePickingName").textContent = data.picking_name;
+                        document.getElementById("donePoProduct").textContent = `${data.po_name || ""} — ${data.product_name || ""}`;
+                        document.getElementById("doneWarehouse").textContent = data.warehouse_name || "";
+                        document.getElementById("doneQty").textContent = `${data.qty_received} ${data.uom_name || ""}`;
+                        document.getElementById("doneLot").textContent = data.lot_name || "";
+                        document.getElementById("donePlate").textContent = data.truck_plate || "";
+                        document.getElementById("chkShowTruckPdf").checked = true;
+
+                        const expRow = document.getElementById("doneExpRow");
+                        if (data.expiration_date) {
+                            document.getElementById("doneExp").textContent = data.expiration_date;
+                            expRow.classList.remove("d-none");
+                        } else {
+                            expRow.classList.add("d-none");
+                        }
+
+                        document.getElementById("stepValidate").classList.add("d-none");
+                        document.getElementById("stepSuccess").classList.remove("d-none");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                    } catch (err) {
+                        showAlert("Error de conexión al validar: " + err.message);
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = "Validar Recepción";
+                    }
+                }
+
+                async function downloadReceiptPdf(openInTab = false) {
+                    hideAlert();
+                    if (!lastValidatedLogId) {
+                        return showAlert("No hay ninguna recepción recién validada para descargar.");
+                    }
+
+                    const btnDl = document.getElementById("btnDownloadPdf");
+                    const btnOpen = document.getElementById("btnOpenPdf");
+                    const showTruckPdf = document.getElementById("chkShowTruckPdf").checked;
+                    const origText = btnDl.textContent;
+                    btnDl.disabled = true;
+                    btnOpen.disabled = true;
+                    btnDl.textContent = "Generando PDF...";
+
+                    try {
+                        const res = await fetch("/anden/api/report", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            cache: "no-store",
+                            body: JSON.stringify({
+                                pin: currentPin,
+                                log_id: lastValidatedLogId,
+                                show_truck_info_pdf: showTruckPdf,
+                            }),
+                        });
+
+                        const contentType = res.headers.get("content-type") || "";
+                        if (!res.ok || contentType.includes("application/json")) {
+                            let errMsg = `No se pudo descargar el PDF (HTTP ${res.status}).`;
+                            try {
+                                const errJson = await res.json();
+                                if (errJson.error) errMsg = errJson.error;
+                            } catch (_) {}
+                            return showAlert(errMsg);
+                        }
+
+                        const blob = await res.blob();
+                        const blobUrl = window.URL.createObjectURL(blob);
+                        const safeName = (lastValidatedPickingName || "Recepcion").replace(/\//g, "_");
+                        const filename = `Recibo_${safeName}.pdf`;
+
+                        if (openInTab) {
+                            window.open(blobUrl, "_blank");
+                        } else {
+                            const link = document.createElement("a");
+                            link.href = blobUrl;
+                            link.download = filename;
+                            document.body.appendChild(link);
+                            link.click();
+                            link.remove();
+                        }
+
+                        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+                    } catch (err) {
+                        showAlert("Error de conexión al generar el PDF: " + err.message);
+                    } finally {
+                        btnDl.disabled = false;
+                        btnOpen.disabled = false;
+                        btnDl.textContent = origText;
+                    }
+                }
+
+                function backToScan() {
+                    hideAlert();
+                    document.getElementById("stepValidate").classList.add("d-none");
+                    document.getElementById("stepSuccess").classList.add("d-none");
+                    document.getElementById("stepScan").classList.remove("d-none");
+                    document.getElementById("ordersList").innerHTML = "";
+                    document.getElementById("productHeader").classList.add("d-none");
+                    document.getElementById("barcodeInput").focus();
+                }
+
+                async function logout() {
+                    if (inactivityTimer) {
+                        clearTimeout(inactivityTimer);
+                        inactivityTimer = null;
+                    }
+                    await stopCamera();
+                    currentPin = "";
+                    lastValidatedLogId = null;
+                    document.getElementById("pinInput").value = "";
+                    document.getElementById("stepScan").classList.add("d-none");
+                    document.getElementById("stepValidate").classList.add("d-none");
+                    document.getElementById("stepSuccess").classList.add("d-none");
+                    document.getElementById("stepPin").classList.remove("d-none");
+                }
+            </script>
+        </body>
+        </html>
+    </template>
+</odoo>
