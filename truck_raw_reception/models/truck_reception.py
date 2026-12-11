@@ -314,8 +314,15 @@ class TruckReception(models.Model):
         move = target_moves[0]
         employee = su_env['hr.employee'].browse(int(employee_id)) if employee_id else su_env['hr.employee']
 
-        dest_location = warehouse.lot_stock_id
-        in_picking_type = warehouse.in_type_id or picking.picking_type_id
+        if (
+            picking.picking_type_id.warehouse_id.id == warehouse.id
+            and picking.picking_type_id.code == 'incoming'
+        ):
+            in_picking_type = picking.picking_type_id
+        else:
+            in_picking_type = warehouse.in_type_id or picking.picking_type_id
+
+        dest_location = in_picking_type.default_location_dest_id or warehouse.lot_stock_id
 
         # 1. Limpiar líneas reservadas antes de cambiar almacén y ubicación
         picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')).move_line_ids.unlink()

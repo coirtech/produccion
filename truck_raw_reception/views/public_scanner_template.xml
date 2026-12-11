@@ -486,7 +486,7 @@
 
                         document.getElementById("donePickingName").textContent = data.picking_name;
                         document.getElementById("donePoProduct").textContent = `${data.po_name || ""} — ${data.product_name || ""}`;
-                        document.getElementById("doneWarehouse").textContent = data.warehouse_name || "";
+                        document.getElementById("doneWarehouse").textContent = `${data.warehouse_name || ""} (${data.location_name || ""})`;
                         document.getElementById("doneQty").textContent = `${data.qty_received} ${data.uom_name || ""}`;
                         document.getElementById("doneLot").textContent = data.lot_name || "";
                         document.getElementById("donePlate").textContent = data.truck_plate || "";
