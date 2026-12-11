@@ -1,6 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="report_delivery_document_inherit_truck_info" inherit_id="stock.report_delivery_document">
+        <!-- 1. En cabecera superior (#informations): sustituir Fecha de envío por Hora de entrada y Hora de salida -->
+        <xpath expr="//div[@name='div_sched_date']" position="attributes">
+            <attribute name="t-if">o.state and not o.show_truck_info_pdf</attribute>
+        </xpath>
+        <xpath expr="//div[@name='div_sched_date']" position="after">
+            <t t-if="o.show_truck_info_pdf">
+                <div class="col" name="div_truck_entry_time">
+                    <strong>Hora de entrada:</strong>
+                    <div class="m-0" t-out="o.entry_time or '-'"/>
+                </div>
+                <div class="col" name="div_truck_exit_time">
+                    <strong>Hora de salida:</strong>
+                    <div class="m-0" t-out="o.exit_time or '-'"/>
+                </div>
+            </t>
+        </xpath>
+
+        <!-- 2. Ocultar bloque "Cantidades restantes aún sin entregar" cuando aplica formato de recepción -->
+        <xpath expr="//table[@name='stock_backorder_table']/.." position="attributes">
+            <attribute name="t-att-style">'display: none !important;' if o.show_truck_info_pdf else None</attribute>
+        </xpath>
+
+        <!-- 3. Cuadro de Datos de Recepción y Transportista + Firma única RECIBE + Ocultar cuadro azul (.alert) -->
         <xpath expr="//table[@name='stock_backorder_table']/.." position="after">
             <t t-if="o.show_truck_info_pdf">
                 <style>
@@ -15,38 +38,52 @@
                     .page table {
                         margin-bottom: 6px !important;
                     }
-                    .page .alert {
-                        margin-top: 0px !important;
-                        margin-bottom: 0px !important;
-                        padding-top: 5px !important;
-                        padding-bottom: 5px !important;
-                        font-size: 11.5px !important;
-                        page-break-inside: avoid !important;
+                    .article .alert,
+                    .page .alert,
+                    .article .o_editor_banner,
+                    .page .o_editor_banner,
+                    .article .s_alert,
+                    .page .s_alert {
+                        display: none !important;
                     }
                     section[name="div_truck_signatures"] + br,
                     section[name="div_truck_signatures"] + p:empty {
                         display: none !important;
                     }
                 </style>
+
                 <section name="div_truck_reception_info"
-                         style="display: block; margin-top: 6px; margin-bottom: 4px; border: 1px solid #333; border-radius: 4px; padding: 6px 12px; background-color: #f8f9fa; page-break-inside: avoid;">
-                    <p style="font-size: 14px; font-weight: bold; border-bottom: 1px solid #bbb; padding-bottom: 3px; margin: 0 0 5px 0; color: #111;">
+                         style="display: block; margin-top: 8px; margin-bottom: 4px; border: 1px solid #333; border-radius: 4px; padding: 8px 12px; background-color: #f8f9fa; page-break-inside: avoid;">
+                    <p style="font-size: 14px; font-weight: bold; border-bottom: 1px solid #bbb; padding-bottom: 3px; margin: 0 0 6px 0; color: #111;">
                         Datos de Recepción y Transportista
                     </p>
-                    <table class="table table-borderless mb-0" style="width: 100%; border-collapse: collapse; border: 0 !important; font-size: 13px; line-height: 1.35; color: #222; background-color: transparent;">
+                    <table class="table table-borderless mb-0" style="width: 100%; border-collapse: collapse; border: 0 !important; font-size: 13px; line-height: 1.45; color: #222; background-color: transparent;">
                         <tbody style="border: 0 !important;">
                             <tr style="border: 0 !important;">
-                                <td style="width: 33%; vertical-align: top; padding: 1px 6px 1px 0; border: 0 !important; background-color: transparent;">
+                                <td style="width: 33%; vertical-align: top; padding: 2px 6px 2px 0; border: 0 !important; background-color: transparent;">
                                     <p style="margin: 0;"><strong>Placas Camión:</strong> <span t-field="o.truck_plate"/></p>
+                                </td>
+                                <td style="width: 33%; vertical-align: top; padding: 2px 6px; border: 0 !important; background-color: transparent;">
+                                    <p style="margin: 0;"><strong>Clave de Camión:</strong> <span t-field="o.truck_code_short"/></p>
+                                </td>
+                                <td style="width: 34%; vertical-align: top; padding: 2px 0 2px 6px; border: 0 !important; background-color: transparent;">
+                                    <p style="margin: 0;">
+                                        <strong>Capacidad de Carga:</strong>
+                                        <t t-if="o.load_capacity_m3"> <span t-out="o.load_capacity_display"/> m³</t>
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr style="border: 0 !important;">
+                                <td style="width: 33%; vertical-align: top; padding: 2px 6px 2px 0; border: 0 !important; background-color: transparent;">
                                     <p style="margin: 0;"><strong>Caja:</strong> <span t-field="o.trailer_box"/></p>
-                                    <p style="margin: 0;"><strong>Línea:</strong> <span t-field="o.carrier_line"/></p>
                                 </td>
-                                <td style="width: 33%; vertical-align: top; padding: 1px 6px; border: 0 !important; background-color: transparent;">
-                                    <p style="margin: 0;"><strong>Chofer:</strong> <span t-field="o.driver_name"/></p>
-                                    <p style="margin: 0;"><strong>Celular:</strong> <span t-field="o.driver_phone"/></p>
+                                <td style="width: 33%; vertical-align: top; padding: 2px 6px; border: 0 !important; background-color: transparent;">
+                                    <p style="margin: 0;">
+                                        <strong>Chofer:</strong> <span t-field="o.driver_name"/>
+                                        <t t-if="o.driver_phone"> (<span t-field="o.driver_phone"/>)</t>
+                                    </p>
                                 </td>
-                                <td style="width: 34%; vertical-align: top; padding: 1px 0 1px 6px; border: 0 !important; background-color: transparent;">
-                                    <p style="margin: 0;"><strong>Sello:</strong> <span t-field="o.seal_number"/></p>
+                                <td style="width: 34%; vertical-align: top; padding: 2px 0 2px 6px; border: 0 !important; background-color: transparent;">
                                     <p style="margin: 0;"><strong>Recibido por vigilancia:</strong> <span t-field="o.reception_employee_id"/></p>
                                 </td>
                             </tr>
@@ -55,28 +92,18 @@
                 </section>
 
                 <section name="div_truck_signatures"
-                         style="display: block; margin-top: 8px; margin-bottom: -10px; page-break-inside: avoid;">
+                         style="display: block; margin-top: 10px; margin-bottom: -10px; page-break-inside: avoid;">
                     <table class="table table-borderless mb-0" style="width: 100%; border-collapse: collapse; border: 0 !important; font-size: 12px; text-align: center; color: #111; background-color: transparent;">
                         <tbody style="border: 0 !important;">
                             <tr style="border: 0 !important;">
-                                <td style="width: 33%; padding: 0 15px; border: 0 !important; vertical-align: bottom; background-color: transparent;">
-                                    <div style="height: 110px;"></div>
-                                    <p style="border-top: 1px solid #222; margin: 0; padding-top: 5px; font-weight: bold;">
-                                        DESPACHADOR
-                                    </p>
-                                </td>
+                                <td style="width: 33%; border: 0 !important; background-color: transparent;"></td>
                                 <td style="width: 34%; padding: 0 15px; border: 0 !important; vertical-align: bottom; background-color: transparent;">
-                                    <div style="height: 110px;"></div>
-                                    <p style="border-top: 1px solid #222; margin: 0; padding-top: 5px; font-weight: bold;">
-                                        TRANSPORTISTA
-                                    </p>
-                                </td>
-                                <td style="width: 33%; padding: 0 15px; border: 0 !important; vertical-align: bottom; background-color: transparent;">
-                                    <div style="height: 110px;"></div>
+                                    <div style="height: 105px;"></div>
                                     <p style="border-top: 1px solid #222; margin: 0; padding-top: 5px; font-weight: bold;">
                                         RECIBE
                                     </p>
                                 </td>
+                                <td style="width: 33%; border: 0 !important; background-color: transparent;"></td>
                             </tr>
                         </tbody>
                     </table>

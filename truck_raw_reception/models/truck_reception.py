@@ -2,8 +2,15 @@ import base64
 from datetime import datetime, time
 import logging
 from markupsafe import Markup
+import pytz
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.tools.float_utils import float_compare
+from .stock_picking import (
+    TRUCK_CAPACITIES,
+    TRUCK_SELECTION,
+    TRUCK_SHORT_CODES,
+    format_capacity_m3,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -20,6 +27,8 @@ class TruckReception(models.Model):
         readonly=True,
         index=True,
     )
+    entry_time = fields.Char(string='Hora de Entrada', readonly=True)
+    exit_time = fields.Char(string='Hora de Salida', readonly=True)
     company_id = fields.Many2one(
         'res.company',
         string='Empresa',
@@ -45,6 +54,9 @@ class TruckReception(models.Model):
     uom_id = fields.Many2one('uom.uom', string='Unidad de Medida', readonly=True)
     truck_plate = fields.Char(string='Placas del Camión', readonly=True)
     trailer_box = fields.Char(string='Caja', readonly=True)
+    truck_code = fields.Selection(selection=TRUCK_SELECTION, string='Clave de Camión', readonly=True)
+    load_capacity_m3 = fields.Float(string='Capacidad de Carga (m³)', digits=(12, 3), readonly=True)
+    maturation_time = fields.Char(string='Tiempo de Maduración', readonly=True)
     driver_name = fields.Char(string='Chofer', readonly=True)
     driver_phone = fields.Char(string='Celular', readonly=True)
     seal_number = fields.Char(string='Sello', readonly=True)
@@ -56,6 +68,20 @@ class TruckReception(models.Model):
         if not self.picking_id:
             return False
         return self.env.ref('stock.action_report_delivery').report_action(self.picking_id)
+
+    @api.model
+    def _get_local_now(self, company, employee):
+        tz_name = (
+            (employee and employee.exists() and getattr(employee, 'tz', False))
+            or (company and company.partner_id and company.partner_id.tz)
+            or 'America/Mexico_City'
+        )
+        try:
+            tz = pytz.timezone(tz_name)
+        except Exception:
+            tz = pytz.timezone('America/Mexico_City')
+        now_utc = pytz.utc.localize(fields.Datetime.now())
+        return now_utc.astimezone(tz)
 
     @api.model
     def _find_product_by_barcode(self, barcode):
@@ -205,10 +231,12 @@ class TruckReception(models.Model):
         picking_id=False,
         truck_plate='',
         trailer_box='',
+        truck_code='',
+        load_capacity_m3=0.0,
+        maturation_time='',
+        entry_time='',
         driver_name='',
         driver_phone='',
-        seal_number='',
-        carrier_line='',
         evidence_image=False,
         employee_id=False,
         expiration_date=False,
@@ -221,10 +249,11 @@ class TruckReception(models.Model):
         lot_name = (lot_name or '').strip()
         truck_plate = (truck_plate or '').strip().upper()
         trailer_box = (trailer_box or '').strip().upper()
+        truck_code = (truck_code or '').strip()
+        maturation_time = (maturation_time or '').strip()
+        entry_time_raw = (entry_time or '').strip()
         driver_name = (driver_name or '').strip()
         driver_phone = (driver_phone or '').strip()
-        seal_number = (seal_number or '').strip().upper()
-        carrier_line = (carrier_line or '').strip().upper()
 
         exp_date_raw = (expiration_date or '').strip() if isinstance(expiration_date, str) else False
         parsed_exp_date = False
@@ -244,16 +273,20 @@ class TruckReception(models.Model):
             return {'error': 'Debes ingresar las placas del camión.'}
         if not trailer_box:
             return {'error': 'Debes ingresar la caja.'}
+        if not truck_code or truck_code not in TRUCK_CAPACITIES:
+            return {'error': 'Debes seleccionar una Clave de camión válida.'}
         if not driver_name:
             return {'error': 'Debes ingresar el nombre del chofer.'}
         if not driver_phone:
             return {'error': 'Debes ingresar el celular del chofer.'}
-        if not seal_number:
-            return {'error': 'Debes ingresar el número de sello.'}
-        if not carrier_line:
-            return {'error': 'Debes ingresar la línea transportista.'}
+        if not entry_time_raw:
+            return {'error': 'Debes ingresar la hora de entrada del camión.'}
         if not evidence_image or not isinstance(evidence_image, str):
             return {'error': 'Debes tomar o adjuntar la foto de evidencia del camión.'}
+
+        capacity_m3 = TRUCK_CAPACITIES[truck_code]
+        capacity_str = format_capacity_m3(capacity_m3)
+        truck_short = TRUCK_SHORT_CODES.get(truck_code, truck_code)
 
         clean_base64 = evidence_image.split(',')[-1].strip()
         try:
@@ -314,6 +347,14 @@ class TruckReception(models.Model):
         move = target_moves[0]
         employee = su_env['hr.employee'].browse(int(employee_id)) if employee_id else su_env['hr.employee']
 
+        local_now = self._get_local_now(po.company_id, employee)
+        date_str = local_now.strftime('%d/%m/%Y')
+        if '/' in entry_time_raw or '-' in entry_time_raw:
+            formatted_entry_time = entry_time_raw
+        else:
+            formatted_entry_time = f"{date_str} {entry_time_raw}"
+        formatted_exit_time = local_now.strftime('%d/%m/%Y %H:%M:%S')
+
         if (
             picking.picking_type_id.warehouse_id.id == warehouse.id
             and picking.picking_type_id.code == 'incoming'
@@ -332,12 +373,15 @@ class TruckReception(models.Model):
             'picking_type_id': in_picking_type.id,
             'location_dest_id': dest_location.id,
             'show_truck_info_pdf': True,
+            'entry_time': formatted_entry_time,
+            'exit_time': formatted_exit_time,
             'truck_plate': truck_plate,
             'trailer_box': trailer_box,
+            'truck_code': truck_code,
+            'load_capacity_m3': capacity_m3,
+            'maturation_time': maturation_time or False,
             'driver_name': driver_name,
             'driver_phone': driver_phone,
-            'seal_number': seal_number,
-            'carrier_line': carrier_line,
             'expiration_date': parsed_exp_date,
             'reception_employee_id': employee.id if employee.exists() else False,
         }
@@ -422,6 +466,8 @@ class TruckReception(models.Model):
         # 6. Guardar bitácora
         log_record = su_env['truck.reception'].create({
             'name': picking.name,
+            'entry_time': formatted_entry_time,
+            'exit_time': formatted_exit_time,
             'purchase_id': po.id,
             'picking_id': picking.id,
             'employee_id': employee.id if employee.exists() else False,
@@ -433,10 +479,11 @@ class TruckReception(models.Model):
             'uom_id': move_uom.id,
             'truck_plate': truck_plate,
             'trailer_box': trailer_box,
+            'truck_code': truck_code,
+            'load_capacity_m3': capacity_m3,
+            'maturation_time': maturation_time or False,
             'driver_name': driver_name,
             'driver_phone': driver_phone,
-            'seal_number': seal_number,
-            'carrier_line': carrier_line,
             'evidence_image': clean_base64,
         })
 
@@ -447,6 +494,10 @@ class TruckReception(models.Model):
         bot_partner = su_env.ref('base.partner_root', raise_if_not_found=False)
         author_id = bot_partner.id if bot_partner else False
         emp_label = employee.name if employee.exists() else 'Vigilancia'
+        mat_html = (
+            Markup("• <b>Tiempo de Maduración:</b> %s<br/>") % maturation_time
+            if maturation_time else Markup("")
+        )
         exp_html = (
             Markup("• <b>Fecha de Vencimiento:</b> %s<br/>") % parsed_exp_date.strftime('%d/%m/%Y')
             if parsed_exp_date else Markup("")
@@ -456,23 +507,28 @@ class TruckReception(models.Model):
             body=Markup(
                 "<b>Recepción en Vigilancia Validada</b><br/>"
                 "• <b>Recibido por vigilancia:</b> %s<br/>"
+                "• <b>Hora de Entrada:</b> %s<br/>"
+                "• <b>Hora de Salida:</b> %s<br/>"
                 "• <b>Placas Camión:</b> %s<br/>"
                 "• <b>Caja:</b> %s<br/>"
-                "• <b>Línea:</b> %s<br/>"
+                "• <b>Clave de Camión:</b> %s | <b>Capacidad de Carga:</b> %s m³<br/>"
                 "• <b>Chofer:</b> %s (%s)<br/>"
-                "• <b>Sello:</b> %s<br/>"
+                "%s"
                 "• <b>Cantidad:</b> %s %s<br/>"
                 "• <b>Lote:</b> %s<br/>"
                 "%s"
                 "• <b>Almacén Destino:</b> %s (%s)"
             ) % (
                 emp_label,
+                formatted_entry_time,
+                formatted_exit_time,
                 truck_plate,
                 trailer_box,
-                carrier_line,
+                truck_short,
+                capacity_str,
                 driver_name,
                 driver_phone,
-                seal_number,
+                mat_html,
                 qty_received,
                 move_uom.name,
                 lot.name,
@@ -510,4 +566,8 @@ class TruckReception(models.Model):
             'warehouse_name': warehouse.name,
             'location_name': dest_location.complete_name,
             'truck_plate': truck_plate,
+            'truck_code_short': truck_short,
+            'load_capacity_display': capacity_str,
+            'entry_time': formatted_entry_time,
+            'exit_time': formatted_exit_time,
         }

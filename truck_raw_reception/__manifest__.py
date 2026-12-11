@@ -1,8 +1,8 @@
 {
     'name': 'Recepción de Materia Prima en Andén',
-    'version': '19.0.5.7.0',
+    'version': '19.0.5.9.0',
     'category': 'Inventory/Purchase',
-    'summary': 'Escaneo con PIN, ubicación destino desde Tipo de Operación Recepciones, interruptor PDF transportista y filtro OC cerradas',
+    'summary': 'Escaneo con PIN, Hora de Entrada/Salida en cabecera PDF, catálogo Clave de Camión + m³, firma única RECIBE y filtro OC',
     'depends': ['purchase', 'stock', 'barcodes', 'hr'],
     'data': [
         'security/ir.model.access.csv',

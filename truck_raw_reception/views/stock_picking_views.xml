@@ -7,12 +7,15 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='origin']" position="after">
                 <field name="show_truck_info_pdf" widget="boolean_toggle"/>
+                <field name="entry_time" placeholder="Ej. 11/12/2026 09:15"/>
+                <field name="exit_time" placeholder="Ej. 11/12/2026 09:49:57"/>
                 <field name="truck_plate" placeholder="Ej. JN-45-821"/>
                 <field name="trailer_box" placeholder="Ej. CAJA-04"/>
-                <field name="carrier_line" placeholder="Línea transportista"/>
+                <field name="truck_code"/>
+                <field name="load_capacity_m3"/>
                 <field name="driver_name" placeholder="Nombre del chofer"/>
                 <field name="driver_phone" placeholder="Teléfono celular"/>
-                <field name="seal_number" placeholder="Número de sello"/>
+                <field name="maturation_time" placeholder="Ej. 3 meses, 45 días..."/>
                 <field name="expiration_date"/>
                 <field name="reception_employee_id" string="Recibido por vigilancia" readonly="1"/>
             </xpath>

@@ -44,7 +44,7 @@
                     <div id="ordersList" class="d-grid gap-2"></div>
                 </div>
 
-                <!-- Paso 3: Kilos, Lote, Fecha de Vencimiento, Almacén, Datos de Transporte y Foto -->
+                <!-- Paso 3: Cantidad, Lote, Vencimiento, Almacén, Transporte, Hora de Entrada y Foto -->
                 <div id="stepValidate" class="card p-4 shadow-sm border-0 d-none">
                     <div class="mb-3 pb-2 border-bottom">
                         <h5 id="valPoName" class="text-primary fw-bold mb-1"></h5>
@@ -85,6 +85,44 @@
                             <input type="text" id="boxInput" class="form-control form-control-lg text-uppercase" placeholder="Ej. CAJA-04"/>
                         </div>
                         <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Clave de Camión: <span class="text-danger">*</span></label>
+                            <select id="truckCodeInput" class="form-select form-select-lg" onchange="onTruckCodeChange()">
+                                <option value="">Selecciona camión...</option>
+                                <option value="K1" data-m3="6.22">K1</option>
+                                <option value="K2" data-m3="15.26">K2</option>
+                                <option value="K3" data-m3="15.66">K3</option>
+                                <option value="K4" data-m3="8.4">K4</option>
+                                <option value="K5" data-m3="11">K5</option>
+                                <option value="21-N" data-m3="33">21-N</option>
+                                <option value="J-3" data-m3="14.6">J-3</option>
+                                <option value="21-D" data-m3="22">21-D</option>
+                                <option value="J2" data-m3="22">J2</option>
+                                <option value="J3" data-m3="4.62">J3</option>
+                                <option value="J4" data-m3="6.13">J4</option>
+                                <option value="J11" data-m3="17.46">J11</option>
+                                <option value="21-O" data-m3="9">21-O</option>
+                                <option value="21E" data-m3="35">21E</option>
+                                <option value="J6" data-m3="11">J6</option>
+                                <option value="J14" data-m3="82">J14</option>
+                                <option value="J15" data-m3="65">J15</option>
+                                <option value="J16" data-m3="82">J16</option>
+                                <option value="J17" data-m3="68">J17</option>
+                                <option value="J18" data-m3="90">J18</option>
+                                <option value="J19_72" data-m3="72.19">J19 (72.19 m³)</option>
+                                <option value="J19_80" data-m3="80">J19 (80 m³)</option>
+                                <option value="J20" data-m3="75">J20</option>
+                                <option value="J21" data-m3="75">J21</option>
+                                <option value="J22" data-m3="82">J22</option>
+                                <option value="J25" data-m3="76.289">J25</option>
+                                <option value="21-L" data-m3="22">21-L</option>
+                                <option value="21-R" data-m3="25">21-R</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-bold">Capacidad de Carga (m³):</label>
+                            <input type="text" id="capacityInput" class="form-control form-control-lg bg-light fw-bold text-center" readonly="readonly" placeholder="0 m³"/>
+                        </div>
+                        <div class="col-12 col-sm-6">
                             <label class="form-label fw-bold">Chofer: <span class="text-danger">*</span></label>
                             <input type="text" id="driverInput" class="form-control form-control-lg" placeholder="Nombre completo"/>
                         </div>
@@ -93,12 +131,12 @@
                             <input type="tel" id="phoneInput" class="form-control form-control-lg" placeholder="10 dígitos"/>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <label class="form-label fw-bold">Sello: <span class="text-danger">*</span></label>
-                            <input type="text" id="sealInput" class="form-control form-control-lg text-uppercase" placeholder="Ej. SELLO-98231"/>
+                            <label class="form-label fw-bold">Hora de Entrada: <span class="text-danger">*</span></label>
+                            <input type="time" id="entryTimeInput" class="form-control form-control-lg text-center fw-bold"/>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <label class="form-label fw-bold">Línea: <span class="text-danger">*</span></label>
-                            <input type="text" id="lineInput" class="form-control form-control-lg text-uppercase" placeholder="Línea transportista"/>
+                            <label class="form-label fw-bold">Maduración <span class="text-muted fw-normal">(Opcional)</span>:</label>
+                            <input type="text" id="maturationInput" class="form-control form-control-lg" placeholder="Ej. 3 meses, 45 días..."/>
                         </div>
                     </div>
 
@@ -117,7 +155,7 @@
                     </div>
                 </div>
 
-                <!-- Paso 4: Confirmación y Descarga de Recibo PDF -->
+                <!-- Paso 4: Confirmación, Horas Entrada/Salida y Descarga de Recibo PDF -->
                 <div id="stepSuccess" class="card p-4 shadow-sm border-0 d-none">
                     <div class="text-center mb-3">
                         <div class="badge bg-success fs-6 px-3 py-2 mb-2">Recepción en Vigilancia Validada</div>
@@ -126,11 +164,15 @@
                     </div>
 
                     <div class="bg-light border rounded p-3 mb-3 small">
+                        <div class="mb-1"><strong>Hora de entrada:</strong> <span id="doneEntryTime"></span></div>
+                        <div class="mb-1"><strong>Hora de salida:</strong> <span id="doneExitTime" class="text-success fw-bold"></span></div>
+                        <hr class="my-2"/>
                         <div class="mb-1"><strong>Almacén destino:</strong> <span id="doneWarehouse"></span></div>
                         <div class="mb-1"><strong>Cantidad recibida:</strong> <span id="doneQty"></span></div>
                         <div class="mb-1"><strong>Lote:</strong> <span id="doneLot"></span></div>
                         <div id="doneExpRow" class="mb-1 d-none"><strong>Fecha de vencimiento:</strong> <span id="doneExp"></span></div>
-                        <div><strong>Placas camión:</strong> <span id="donePlate"></span></div>
+                        <div class="mb-1"><strong>Placas camión:</strong> <span id="donePlate"></span></div>
+                        <div><strong>Clave de camión / Capacidad:</strong> <span id="doneTruckCode"></span></div>
                     </div>
 
                     <div class="form-check form-switch mb-3 px-4 py-2 bg-white border rounded d-flex align-items-center gap-2">
@@ -191,6 +233,14 @@
 
                 function hideAlert() {
                     document.getElementById("alertBox").className = "alert d-none";
+                }
+
+                function onTruckCodeChange() {
+                    const sel = document.getElementById("truckCodeInput");
+                    const capInput = document.getElementById("capacityInput");
+                    const opt = sel.options[sel.selectedIndex];
+                    const m3 = opt ? opt.getAttribute("data-m3") : "";
+                    capInput.value = m3 ? `${m3} m³` : "";
                 }
 
                 async function postJson(url, payload) {
@@ -403,10 +453,12 @@
                     document.getElementById("expDateInput").value = "";
                     document.getElementById("plateInput").value = "";
                     document.getElementById("boxInput").value = "";
+                    document.getElementById("truckCodeInput").value = "";
+                    document.getElementById("capacityInput").value = "";
                     document.getElementById("driverInput").value = "";
                     document.getElementById("phoneInput").value = "";
-                    document.getElementById("sealInput").value = "";
-                    document.getElementById("lineInput").value = "";
+                    document.getElementById("entryTimeInput").value = "";
+                    document.getElementById("maturationInput").value = "";
                     document.getElementById("photoInput").value = "";
                     document.getElementById("photoPreviewWrap").classList.add("d-none");
 
@@ -433,6 +485,10 @@
                         return showAlert("Espera un segundo mientras termina de procesarse la foto.", "warning");
                     }
 
+                    const truckCodeSel = document.getElementById("truckCodeInput");
+                    const selectedOpt = truckCodeSel.options[truckCodeSel.selectedIndex];
+                    const capVal = selectedOpt ? parseFloat(selectedOpt.getAttribute("data-m3") || "0") : 0;
+
                     const payload = {
                         pin: currentPin,
                         po_id: selectedOrder.po_id,
@@ -444,10 +500,12 @@
                         warehouse_id: document.getElementById("warehouseInput").value,
                         truck_plate: document.getElementById("plateInput").value.trim(),
                         trailer_box: document.getElementById("boxInput").value.trim(),
+                        truck_code: truckCodeSel.value,
+                        load_capacity_m3: capVal,
+                        entry_time: document.getElementById("entryTimeInput").value.trim(),
+                        maturation_time: document.getElementById("maturationInput").value.trim(),
                         driver_name: document.getElementById("driverInput").value.trim(),
                         driver_phone: document.getElementById("phoneInput").value.trim(),
-                        seal_number: document.getElementById("sealInput").value.trim(),
-                        carrier_line: document.getElementById("lineInput").value.trim(),
                         evidence_image: compressedPhotoBase64,
                     };
 
@@ -455,8 +513,8 @@
                         return showAlert("Ingresa una cantidad recibida mayor a cero.");
                     }
                     if (!payload.lot_name || !payload.truck_plate || !payload.trailer_box ||
-                        !payload.driver_name || !payload.driver_phone || !payload.seal_number || !payload.carrier_line) {
-                        return showAlert("Todos los campos de lote y transporte (Placas, Caja, Chofer, Celular, Sello y Línea) son obligatorios.");
+                        !payload.truck_code || !payload.driver_name || !payload.driver_phone || !payload.entry_time) {
+                        return showAlert("Todos los campos de lote, transporte y Hora de Entrada son obligatorios.");
                     }
                     if (!payload.evidence_image) {
                         return showAlert("Debes tomar la foto de evidencia del camión antes de validar.");
@@ -486,10 +544,13 @@
 
                         document.getElementById("donePickingName").textContent = data.picking_name;
                         document.getElementById("donePoProduct").textContent = `${data.po_name || ""} — ${data.product_name || ""}`;
+                        document.getElementById("doneEntryTime").textContent = data.entry_time || "";
+                        document.getElementById("doneExitTime").textContent = data.exit_time || "";
                         document.getElementById("doneWarehouse").textContent = `${data.warehouse_name || ""} (${data.location_name || ""})`;
                         document.getElementById("doneQty").textContent = `${data.qty_received} ${data.uom_name || ""}`;
                         document.getElementById("doneLot").textContent = data.lot_name || "";
                         document.getElementById("donePlate").textContent = data.truck_plate || "";
+                        document.getElementById("doneTruckCode").textContent = `${data.truck_code_short || ""} — ${data.load_capacity_display || ""} m³`;
                         document.getElementById("chkShowTruckPdf").checked = true;
 
                         const expRow = document.getElementById("doneExpRow");
