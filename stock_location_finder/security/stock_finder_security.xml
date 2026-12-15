@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Categoría y Privilegio para Odoo 19 -->
+    <record id="category_stock_finder" model="ir.module.category">
+        <field name="name">Consulta de Inventario</field>
+        <field name="sequence">35</field>
+    </record>
+
+    <record id="privilege_stock_finder" model="res.groups.privilege">
+        <field name="name">Buscador de Stock y Ubicación</field>
+        <field name="category_id" ref="category_stock_finder"/>
+    </record>
+
+    <!-- Grupo para usuarios no administradores -->
+    <record id="group_stock_location_viewer" model="res.groups">
+        <field name="name">Solo Lectura de Stock y Ubicación</field>
+        <field name="privilege_id" ref="privilege_stock_finder"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Permite buscar productos y ver su cantidad y ubicación sin poder editar stock.</field>
+    </record>
+</odoo>

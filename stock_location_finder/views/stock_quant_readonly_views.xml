@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Vista de Lista 100% Solo Lectura (Odoo 19 usa <list>) -->
+    <record id="view_stock_quant_readonly_list" model="ir.ui.view">
+        <field name="name">stock.quant.readonly.finder.list</field>
+        <field name="model">stock.quant</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Consulta de Stock y Ubicación"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                  import="false"
+                  multi_edit="0"
+                  default_order="product_id, location_id">
+                <field name="product_id" string="Producto" readonly="1" options="{'no_open': True}"/>
+                <field name="location_id" string="Ubicación" readonly="1" options="{'no_open': True}"/>
+                <field name="lot_id" string="Lote / Nº Serie" groups="stock.group_production_lot" optional="show" readonly="1" options="{'no_open': True}"/>
+                <field name="quantity" string="En Mano" sum="Total en Mano" readonly="1"/>
+                <field name="reserved_quantity" string="Reservado" sum="Total Reservado" optional="show" readonly="1"/>
+                <field name="available_quantity" string="Disponible" sum="Total Disponible" readonly="1"
+                       decoration-danger="available_quantity &lt;= 0"
+                       decoration-success="available_quantity &gt; 0"/>
+                <field name="product_uom_id" string="Unidad" groups="uom.group_uom" readonly="1" options="{'no_open': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 2. Vista de Búsqueda (solo campos almacenados en BD para evitar ParseError en dominios) -->
+    <record id="view_stock_quant_readonly_search" model="ir.ui.view">
+        <field name="name">stock.quant.readonly.finder.search</field>
+        <field name="model">stock.quant</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Producto o Ubicación">
+                <field name="product_id" string="Producto / Código / Código de Barras"/>
+                <field name="location_id" string="Ubicación"/>
+                <field name="lot_id" string="Lote / Nº Serie" groups="stock.group_production_lot"/>
+                <filter name="in_stock" string="Con existencias (&gt; 0)" domain="[('quantity', '&gt;', 0)]"/>
+                <filter name="has_reserved" string="Con reservas (&gt; 0)" domain="[('reserved_quantity', '&gt;', 0)]"/>
+                <separator/>
+                <group>
+                    <filter name="group_by_product" string="Producto" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_by_location" string="Ubicación" context="{'group_by': 'location_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 3. Acción de Ventana (solo modo lista, sin formulario editable ni botones de ajuste) -->
+    <record id="action_stock_quant_readonly_finder" model="ir.actions.act_window">
+        <field name="name">Consulta de Stock y Ubicación</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_stock_quant_readonly_list"/>
+        <field name="search_view_id" ref="view_stock_quant_readonly_search"/>
+        <field name="domain">[('location_id.usage', '=', 'internal')]</field>
+        <field name="context">{'search_default_in_stock': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">
+                No se encontraron existencias con esos criterios
+            </p>
+            <p>
+                Escribe el nombre del producto, referencia interna o escanea el código de barras en el buscador superior.
+            </p>
+        </field>
+    </record>
+
+    <!-- 4. Permitir que el grupo de Solo Lectura vea el icono de Inventario -->
+    <record id="stock.menu_stock_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('stock_location_finder.group_stock_location_viewer'))]"/>
+    </record>
+
+    <!-- 5. Pestaña "Consulta de Stock" en la barra superior de Inventario -->
+    <menuitem id="menu_stock_quant_readonly_finder"
+              name="Consulta de Stock"
+              parent="stock.menu_stock_root"
+              action="action_stock_quant_readonly_finder"
+              sequence="15"
+              groups="stock_location_finder.group_stock_location_viewer,stock.group_stock_user"/>
+</odoo>

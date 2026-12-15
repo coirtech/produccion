@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stock_quant_viewer,stock.quant.location.viewer,stock.model_stock_quant,group_stock_location_viewer,1,0,0,0
+access_stock_location_viewer,stock.location.viewer,stock.model_stock_location,group_stock_location_viewer,1,0,0,0
+access_product_product_viewer,product.product.stock.viewer,product.model_product_product,group_stock_location_viewer,1,0,0,0
+access_product_template_viewer,product.template.stock.viewer,product.model_product_template,group_stock_location_viewer,1,0,0,0
+access_stock_lot_viewer,stock.lot.viewer,stock.model_stock_lot,group_stock_location_viewer,1,0,0,0
