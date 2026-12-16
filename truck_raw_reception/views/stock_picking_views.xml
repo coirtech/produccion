@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_inherit_truck_plate" model="ir.ui.view">
+        <field name="name">stock.picking.form.inherit.truck.plate</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="show_truck_info_pdf" widget="boolean_toggle"/>
+                <field name="entry_time" placeholder="Ej. 14/12/2026 09:15" invisible="picking_type_code != 'incoming'"/>
+                <field name="exit_time" placeholder="Ej. 14/12/2026 09:49:57" invisible="picking_type_code != 'incoming'"/>
+                <field name="truck_plate" placeholder="Ej. JN-45-821"/>
+                <field name="yard_location" placeholder="Ej. PATIO 1" invisible="picking_type_code != 'incoming'"/>
+                <field name="trailer_box" placeholder="Ej. CAJA-04" invisible="picking_type_code == 'incoming'"/>
+                <field name="carrier_line" placeholder="Línea transportista" invisible="picking_type_code == 'incoming'"/>
+                <field name="seal_number" placeholder="Número de sello" invisible="picking_type_code == 'incoming'"/>
+                <field name="truck_code" invisible="picking_type_code != 'incoming'"/>
+                <field name="load_capacity_m3" invisible="picking_type_code != 'incoming'"/>
+                <field name="driver_name" placeholder="Nombre del chofer"/>
+                <field name="driver_phone" placeholder="Teléfono celular" invisible="picking_type_code == 'incoming'"/>
+                <field name="maturation_time" placeholder="Ej. 8 meses, 10 meses u 11 meses" invisible="picking_type_code != 'incoming'"/>
+                <field name="expiration_date" invisible="picking_type_code != 'incoming'"/>
+                <field name="reception_employee_id" string="Recibido por vigilancia" readonly="picking_type_code == 'incoming'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
