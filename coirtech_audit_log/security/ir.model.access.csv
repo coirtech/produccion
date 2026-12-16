@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_audit_log_admin,audit.log.admin.readonly,model_audit_log,coirtech_audit_log.group_coirtech_audit_admin,1,0,0,0
+access_audit_rule_admin,audit.rule.admin.full,model_audit_rule,coirtech_audit_log.group_coirtech_audit_admin,1,1,1,1
+access_audit_archive_admin,audit.archive.admin.readonly,model_audit_archive,coirtech_audit_log.group_coirtech_audit_admin,1,0,0,0
+access_audit_control_admin,audit.control.settings.admin,model_audit_control_settings,coirtech_audit_log.group_coirtech_audit_admin,1,1,1,1

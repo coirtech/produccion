@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_audit_control_settings_form" model="ir.ui.view">
+        <field name="name">audit.control.settings.form</field>
+        <field name="model">audit.control.settings</field>
+        <field name="arch" type="xml">
+            <form string="Control General de Auditoría">
+                <div class="alert alert-info mb-3" role="alert">
+                    <strong>Control en tiempo real:</strong> Desde aquí puedes pausar o reactivar el registro de movimientos a voluntad y ajustar la agrupación de acciones consecutivas. Todo cambio en este interruptor queda registrado en la bitácora por seguridad.
+                </div>
+                <group>
+                    <group string="Estado del Registro">
+                        <field name="audit_enabled" widget="boolean_toggle"/>
+                    </group>
+                    <group string="Consolidación en una sola línea">
+                        <field name="merge_window_seconds"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_save_settings"
+                            string="Guardar y Aplicar"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cerrar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_coirtech_audit_control" model="ir.actions.act_window">
+        <field name="name">Activar / Pausar Auditoría</field>
+        <field name="res_model">audit.control.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

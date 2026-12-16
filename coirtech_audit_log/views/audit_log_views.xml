@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- LISTA PRINCIPAL: Empresa al final, badges de colores y encabezado de KPIs -->
+    <record id="view_audit_log_list" model="ir.ui.view">
+        <field name="name">audit.log.list</field>
+        <field name="model">audit.log</field>
+        <field name="arch" type="xml">
+            <list string="Auditoría de usuarios"
+                  js_class="coirtech_audit_list"
+                  create="0" edit="0" delete="0"
+                  default_order="create_date desc, id desc">
+                <field name="create_date" string="Fecha y Hora"/>
+                <field name="user_id" string="Usuario" widget="many2one_avatar_user" optional="show"/>
+                <field name="user_name" string="Nombre Usuario" optional="hide"/>
+                <field name="origin_type" string="Origen"
+                       widget="badge"
+                       decoration-info="origin_type == 'user'"
+                       decoration-muted="origin_type == 'auto'"/>
+                <field name="action_type" string="Acción"
+                       widget="badge"
+                       decoration-success="action_type in ('create', 'confirm', 'validate', 'payment')"
+                       decoration-info="action_type in ('write', 'send_email', 'login', 'logout', 'print')"
+                       decoration-warning="action_type in ('archive', 'unarchive', 'export', 'import', 'permission')"
+                       decoration-danger="action_type in ('unlink', 'cancel')"/>
+                <field name="steps_count" string="Procesos" optional="show"/>
+                <field name="module_name" string="Módulo"/>
+                <field name="res_name" string="Documento / Registro"/>
+                <field name="summary_text" string="Resumen" optional="hide"/>
+                <field name="ip_address" string="IP" optional="show"/>
+                <field name="company_id" string="Empresa" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- FICHA DE DETALLE DEL MOVIMIENTO (Solo lectura + Botón Descargar PDF) -->
+    <record id="view_audit_log_form" model="ir.ui.view">
+        <field name="name">audit.log.form</field>
+        <field name="model">audit.log</field>
+        <field name="arch" type="xml">
+            <form string="Detalle del movimiento" create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_print_pdf"
+                            string="Descargar PDF"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-file-pdf-o"/>
+                </header>
+                <sheet>
+                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                        <div>
+                            <span class="text-uppercase text-muted small fw-bold d-block">COIRTECH | Historial detallado</span>
+                            <h2 class="mb-0">Detalle del movimiento</h2>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-secondary" invisible="steps_count &lt;= 1">
+                                <field name="steps_count" class="me-1"/> procesos agrupados
+                            </span>
+                            <field name="action_type"
+                                   widget="badge"
+                                   decoration-success="action_type in ('create', 'confirm', 'validate', 'payment')"
+                                   decoration-info="action_type in ('write', 'send_email', 'login', 'logout', 'print')"
+                                   decoration-warning="action_type in ('archive', 'unarchive', 'export', 'import', 'permission')"
+                                   decoration-danger="action_type in ('unlink', 'cancel')"/>
+                        </div>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="user_id" string="Usuario"/>
+                            <field name="user_name" string="Identificador" invisible="user_id != False"/>
+                            <field name="create_date" string="Fecha"/>
+                            <field name="company_id" string="Empresa"/>
+                            <field name="origin_type" string="Origen"/>
+                        </group>
+                        <group>
+                            <field name="module_name" string="Módulo"/>
+                            <field name="res_name" string="Documento"/>
+                            <field name="ip_address" string="Dirección IP"/>
+                            <field name="model_name" string="Modelo técnico" groups="base.group_no_one"/>
+                        </group>
+                    </group>
+
+                    <separator string="Cambios realizados"/>
+                    <field name="details_html" nolabel="1" colspan="2"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- FILTROS PRINCIPALES: Usuario, Fecha y Empresa + Panel Lateral -->
+    <record id="view_audit_log_search" model="ir.ui.view">
+        <field name="name">audit.log.search</field>
+        <field name="model">audit.log</field>
+        <field name="arch" type="xml">
+            <search string="Buscar movimientos...">
+                <field name="res_name" string="Documento o Resumen"
+                       filter_domain="['|', '|', ('res_name', 'ilike', self), ('summary_text', 'ilike', self), ('ip_address', 'ilike', self)]"/>
+                <field name="user_id" string="Usuario"/>
+                <field name="company_id" string="Empresa"/>
+                <field name="create_date" string="Fecha"/>
+                <field name="module_name" string="Módulo"/>
+                <field name="action_type" string="Acción"/>
+
+                <filter string="Hoy" name="filter_today"
+                        domain="[('create_date', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00')),
+                                 ('create_date', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+                <filter string="Selector de Fecha" name="filter_date_picker" date="create_date"/>
+
+                <separator/>
+                <filter string="Solo Usuarios" name="filter_users_only" domain="[('origin_type', '=', 'user')]"/>
+                <filter string="Creaciones del Bot / Automáticas" name="filter_auto_only" domain="[('origin_type', '=', 'auto')]"/>
+
+                <separator/>
+                <filter string="Eliminaciones" name="filter_deletions" domain="[('action_type', '=', 'unlink')]"/>
+                <filter string="Modificaciones" name="filter_writes" domain="[('action_type', '=', 'write')]"/>
+                <filter string="Creaciones" name="filter_creates" domain="[('action_type', '=', 'create')]"/>
+                <filter string="Correos enviados" name="filter_emails" domain="[('action_type', '=', 'send_email')]"/>
+                <filter string="Cancelaciones" name="filter_cancels" domain="[('action_type', '=', 'cancel')]"/>
+
+                <group>
+                    <filter string="Usuario" name="group_by_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Fecha" name="group_by_date" context="{'group_by': 'create_date:day'}"/>
+                    <filter string="Empresa" name="group_by_company" context="{'group_by': 'company_id'}"/>
+                    <filter string="Módulo" name="group_by_module" context="{'group_by': 'module_name'}"/>
+                    <filter string="Acción" name="group_by_action" context="{'group_by': 'action_type'}"/>
+                </group>
+
+                <searchpanel>
+                    <field name="company_id" icon="fa-building" string="Empresa" enable_counters="1"/>
+                    <field name="user_id" icon="fa-user" string="Usuario" enable_counters="1" limit="200"/>
+                    <field name="action_type" icon="fa-bolt" string="Acción" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_coirtech_audit_log" model="ir.actions.act_window">
+        <field name="name">COIRTECH | Auditoría de usuarios</field>
+        <field name="res_model">audit.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_today': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aún no hay movimientos registrados con este filtro.
+            </p>
+            <p>
+                Aquí aparecerán automáticamente las creaciones, modificaciones, eliminaciones,
+                correos enviados y movimientos de usuarios en tus empresas.
+            </p>
+        </field>
+    </record>
+</odoo>

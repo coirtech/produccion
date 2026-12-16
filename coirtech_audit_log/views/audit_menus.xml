@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_coirtech_audit_root"
+              name="Auditoría"
+              web_icon="coirtech_audit_log,static/description/icon.png"
+              groups="coirtech_audit_log.group_coirtech_audit_admin"
+              sequence="95"/>
+
+    <menuitem id="menu_coirtech_audit_logs"
+              name="Movimientos de usuarios"
+              parent="menu_coirtech_audit_root"
+              action="action_coirtech_audit_log"
+              groups="coirtech_audit_log.group_coirtech_audit_admin"
+              sequence="10"/>
+
+    <menuitem id="menu_coirtech_audit_config"
+              name="Configuración"
+              parent="menu_coirtech_audit_root"
+              groups="coirtech_audit_log.group_coirtech_audit_admin"
+              sequence="90"/>
+
+    <menuitem id="menu_coirtech_audit_control"
+              name="Activar / Pausar Registro"
+              parent="menu_coirtech_audit_config"
+              action="action_coirtech_audit_control"
+              groups="coirtech_audit_log.group_coirtech_audit_admin"
+              sequence="5"/>
+
+    <menuitem id="menu_coirtech_audit_rules"
+              name="Módulos y Reglas"
+              parent="menu_coirtech_audit_config"
+              action="action_coirtech_audit_rule"
+              groups="coirtech_audit_log.group_coirtech_audit_admin"
+              sequence="10"/>
+
+    <menuitem id="menu_coirtech_audit_archives"
+              name="Respaldos Históricos (.csv.gz)"
+              parent="menu_coirtech_audit_config"
+              action="action_coirtech_audit_archive"
+              groups="coirtech_audit_log.group_coirtech_audit_admin"
+              sequence="20"/>
+</odoo>

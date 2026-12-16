@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="coirtech_audit_log.AuditListRenderer" t-inherit="web.ListRenderer" t-inherit-mode="primary">
+        <xpath expr="//table" position="before">
+            <div class="coirtech-audit-kpi-bar d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 py-2 border-bottom bg-view">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold text-uppercase small text-muted">COIRTECH | Auditoría de usuarios</span>
+                    <span t-if="auditKpiState.audit_enabled" class="badge rounded-pill text-bg-success">Registro Activo</span>
+                    <span t-else="" class="badge rounded-pill text-bg-warning">Registro en Pausa</span>
+                </div>
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="coirtech-kpi-card px-3 py-1 rounded border bg-light d-flex align-items-center gap-2">
+                        <span class="text-muted small">Movimientos (filtro):</span>
+                        <span class="fw-bold fs-6 text-primary" t-esc="auditKpiState.total_moves"/>
+                    </div>
+                    <div class="coirtech-kpi-card px-3 py-1 rounded border bg-light d-flex align-items-center gap-2">
+                        <span class="text-muted small">Usuarios activos:</span>
+                        <span class="fw-bold fs-6 text-dark" t-esc="auditKpiState.active_users"/>
+                    </div>
+                    <div class="coirtech-kpi-card px-3 py-1 rounded border bg-light d-flex align-items-center gap-2">
+                        <span class="text-muted small">Eliminaciones:</span>
+                        <span class="fw-bold fs-6 text-danger" t-esc="auditKpiState.deletions"/>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </t>
+</templates>

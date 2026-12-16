@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_coirtech_audit_log" model="ir.actions.report">
+        <field name="name">Reporte de Auditoría (PDF)</field>
+        <field name="model">audit.log</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">coirtech_audit_log.report_audit_log_document</field>
+        <field name="report_file">coirtech_audit_log.report_audit_log_document</field>
+        <field name="print_report_name">'Auditoria_COIRTECH_%s' % (object.res_name or object.id)</field>
+        <field name="binding_model_id" ref="model_audit_log"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_audit_log_document">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="mb-3 pb-2" style="border-bottom: 2px solid #163a66;">
+                        <h3 class="mb-1" style="color: #163a66;">COIRTECH | Reporte de Auditoría de Usuarios</h3>
+                        <span class="text-muted small">
+                            Registros incluidos: <strong t-esc="len(docs)"/>
+                        </span>
+                    </div>
+
+                    <t t-foreach="docs" t-as="doc">
+                        <div class="mb-4 p-3" style="border: 1px solid #dee2e6; border-radius: 6px; page-break-inside: avoid;">
+                            <table class="table table-sm table-borderless mb-2">
+                                <tbody>
+                                    <tr>
+                                        <td style="width: 18%;"><strong>Fecha y Hora:</strong></td>
+                                        <td style="width: 32%;"><span t-field="doc.create_date"/></td>
+                                        <td style="width: 18%;"><strong>Acción principal:</strong></td>
+                                        <td style="width: 32%;"><strong t-field="doc.action_type"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Usuario:</strong></td>
+                                        <td><span t-esc="doc.user_id.name or doc.user_name or '—'"/> (<span t-field="doc.origin_type"/>)</td>
+                                        <td><strong>Módulo:</strong></td>
+                                        <td><span t-esc="doc.module_name or '—'"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Empresa:</strong></td>
+                                        <td><span t-esc="doc.company_id.name or '—'"/></td>
+                                        <td><strong>Documento:</strong></td>
+                                        <td><span t-esc="doc.res_name or '—'"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Dirección IP:</strong></td>
+                                        <td><span t-esc="doc.ip_address or '—'"/></td>
+                                        <td><strong>Procesos:</strong></td>
+                                        <td><span t-esc="doc.steps_count or 1"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="mt-2">
+                                <t t-out="doc.details_html"/>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

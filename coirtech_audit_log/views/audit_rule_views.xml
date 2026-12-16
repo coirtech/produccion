@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_audit_rule_list" model="ir.ui.view">
+        <field name="name">audit.rule.list</field>
+        <field name="model">audit.rule</field>
+        <field name="arch" type="xml">
+            <list string="Reglas de Auditoría y Módulos Compatibles">
+                <field name="module_label" string="Módulo"/>
+                <field name="name" string="Regla"/>
+                <field name="model_id" string="Modelo Odoo"/>
+                <field name="log_create" string="Crear" widget="boolean_toggle"/>
+                <field name="log_write" string="Modificar / Estados" widget="boolean_toggle"/>
+                <field name="log_unlink" string="Eliminar" widget="boolean_toggle"/>
+                <field name="log_auto_create" string="Creación Bot" widget="boolean_toggle"/>
+                <field name="retention_category" string="Retención"/>
+                <field name="active" string="Activo" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_audit_rule_form" model="ir.ui.view">
+        <field name="name">audit.rule.form</field>
+        <field name="model">audit.rule</field>
+        <field name="arch" type="xml">
+            <form string="Regla de Auditoría">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Ej. Ventas (sale.order)"/></h1>
+                    </div>
+                    <group>
+                        <group string="Modelo a auditar">
+                            <field name="module_label" placeholder="Ej. Ventas, Compras, Módulo Personalizado"/>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_name"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Eventos y Optimización Odoo.sh">
+                            <field name="log_create"/>
+                            <field name="log_write"/>
+                            <field name="log_unlink"/>
+                            <field name="log_auto_create"/>
+                            <field name="retention_category"/>
+                        </group>
+                    </group>
+                    <group string="Privacidad y Exclusión de Campos">
+                        <field name="excluded_fields" placeholder="password,token,api_key..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_coirtech_audit_rule" model="ir.actions.act_window">
+        <field name="name">Módulos y Reglas de Auditoría</field>
+        <field name="res_model">audit.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
