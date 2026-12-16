@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'COIRTECH | Auditoría de Usuarios',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.3.0',
     'category': 'Administration/Security',
     'summary': 'Bitácora ligera e inmutable de movimientos de usuarios, multi-empresa para Odoo 19.sh',
     'description': """

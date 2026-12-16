@@ -99,8 +99,9 @@ class BaseAuditExtension(models.AbstractModel):
         return (text[:220] + '...') if len(text) > 220 else text
 
     def _audit_record_company_id(self, rec):
-        if 'company_id' in rec._fields and rec.company_id:
-            return rec.company_id.id
+        rec_sudo = rec.sudo()
+        if 'company_id' in rec_sudo._fields and rec_sudo.company_id:
+            return rec_sudo.company_id.id
         return self.env.company.id if self.env.company else False
 
     def _audit_snapshot_rows(self, rec, rule, is_delete=False):
@@ -135,7 +136,8 @@ class BaseAuditExtension(models.AbstractModel):
             seen.add(fname)
             field = rec._fields[fname]
             fmeta = meta_map.get(fname, {})
-            val_str = rec._audit_format_value(field, rec[fname], field_meta=fmeta)
+            rec_sudo = rec.sudo()
+            val_str = rec_sudo._audit_format_value(field, rec_sudo[fname], field_meta=fmeta)
             if val_str == '—':
                 continue
             label = fmeta.get('string') or field.string or fname
@@ -168,7 +170,7 @@ class BaseAuditExtension(models.AbstractModel):
                 module_name=rule['module_label'],
                 model_name=self._name,
                 res_id=rec.id,
-                res_name=rec.display_name or f"{self._name}#{rec.id}",
+                res_name=rec.sudo().display_name or f"{self._name}#{rec.id}",
                 company_id=self._audit_record_company_id(rec),
                 rows=rows,
                 retention_category=retention,
@@ -204,7 +206,7 @@ class BaseAuditExtension(models.AbstractModel):
         before_map = {}
         for rec in self:
             before_map[rec.id] = {
-                f.name: rec._audit_format_value(f, rec[f.name], field_meta=meta_map.get(f.name))
+                f.name: rec.sudo()._audit_format_value(f, rec.sudo()[f.name], field_meta=meta_map.get(f.name))
                 for f in tracked_fields
             }
 
@@ -216,7 +218,7 @@ class BaseAuditExtension(models.AbstractModel):
             for f in tracked_fields:
                 fmeta = meta_map.get(f.name, {})
                 old_str = old_vals.get(f.name, '—')
-                new_str = rec._audit_format_value(f, rec[f.name], field_meta=fmeta)
+                new_str = rec.sudo()._audit_format_value(f, rec.sudo()[f.name], field_meta=fmeta)
                 if old_str != new_str:
                     rows.append({
                         'label': fmeta.get('string') or f.string or f.name,
@@ -254,7 +256,7 @@ class BaseAuditExtension(models.AbstractModel):
                 module_name=rule['module_label'],
                 model_name=self._name,
                 res_id=rec.id,
-                res_name=rec.display_name or f"{self._name}#{rec.id}",
+                res_name=rec.sudo().display_name or f"{self._name}#{rec.id}",
                 company_id=self._audit_record_company_id(rec),
                 rows=rows,
                 retention_category=retention,
@@ -276,7 +278,7 @@ class BaseAuditExtension(models.AbstractModel):
         for rec in self:
             snapshots.append({
                 'res_id': rec.id,
-                'res_name': rec.display_name or f"{self._name}#{rec.id}",
+                'res_name': rec.sudo().display_name or f"{self._name}#{rec.id}",
                 'company_id': self._audit_record_company_id(rec),
                 'rows': self._audit_snapshot_rows(rec, rule, is_delete=True),
             })

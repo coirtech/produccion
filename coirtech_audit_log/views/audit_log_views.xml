@@ -19,7 +19,7 @@
                 <field name="action_type" string="Acción"
                        widget="badge"
                        decoration-success="action_type in ('create', 'confirm', 'validate', 'payment')"
-                       decoration-info="action_type in ('write', 'send_email', 'login', 'logout', 'print')"
+                       decoration-info="action_type in ('write', 'send_email', 'login', 'logout', 'print', 'print_qr')"
                        decoration-warning="action_type in ('archive', 'unarchive', 'export', 'import', 'permission')"
                        decoration-danger="action_type in ('unlink', 'cancel')"/>
                 <field name="steps_count" string="Procesos" optional="show"/>
@@ -58,7 +58,7 @@
                             <field name="action_type"
                                    widget="badge"
                                    decoration-success="action_type in ('create', 'confirm', 'validate', 'payment')"
-                                   decoration-info="action_type in ('write', 'send_email', 'login', 'logout', 'print')"
+                                   decoration-info="action_type in ('write', 'send_email', 'login', 'logout', 'print', 'print_qr')"
                                    decoration-warning="action_type in ('archive', 'unarchive', 'export', 'import', 'permission')"
                                    decoration-danger="action_type in ('unlink', 'cancel')"/>
                         </div>
@@ -115,6 +115,7 @@
                 <filter string="Modificaciones" name="filter_writes" domain="[('action_type', '=', 'write')]"/>
                 <filter string="Creaciones" name="filter_creates" domain="[('action_type', '=', 'create')]"/>
                 <filter string="Correos enviados" name="filter_emails" domain="[('action_type', '=', 'send_email')]"/>
+                <filter string="Impresiones QR" name="filter_print_qr" domain="[('action_type', '=', 'print_qr')]"/>
                 <filter string="Cancelaciones" name="filter_cancels" domain="[('action_type', '=', 'cancel')]"/>
 
                 <group>

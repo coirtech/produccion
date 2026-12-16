@@ -34,11 +34,13 @@ ACTION_LABELS = {
     'import': 'Importar',
     'permission': 'Cambiar permisos',
     'print': 'Imprimir PDF',
+    'print_qr': 'Imprimir QR',
 }
 
 # Prioridad al consolidar varios procesos en una sola línea (ej. Modificar -> Cancelar -> Eliminar => Eliminación)
 ACTION_PRIORITY = {
     'print': 10,
+    'print_qr': 45,
     'login': 15,
     'logout': 15,
     'export': 20,
@@ -208,6 +210,7 @@ class AuditLog(models.Model):
             'login': 'text-bg-info',
             'logout': 'text-bg-info',
             'print': 'text-bg-info',
+            'print_qr': 'text-bg-info',
             'archive': 'text-bg-warning',
             'unarchive': 'text-bg-warning',
             'export': 'text-bg-warning',
