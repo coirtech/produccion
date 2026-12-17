@@ -16,6 +16,6 @@
         <field name="name">Solo Lectura de Stock y Ubicación</field>
         <field name="privilege_id" ref="privilege_stock_finder"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-        <field name="comment">Permite buscar productos y ver su cantidad y ubicación sin poder editar stock.</field>
+        <field name="comment">Permite buscar productos, ver su cantidad, ubicación e historial de movimientos sin poder editar stock.</field>
     </record>
 </odoo>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 1. Vista de Lista 100% Solo Lectura (Odoo 19 usa <list>) -->
+    <!-- 1. Vista de Lista Solo Lectura (Odoo 19 usa <list>) -->
     <record id="view_stock_quant_readonly_list" model="ir.ui.view">
         <field name="name">stock.quant.readonly.finder.list</field>
         <field name="model">stock.quant</field>
         <field name="priority">99</field>
         <field name="arch" type="xml">
-            <list string="Consulta de Stock y Ubicación"
+            <list string="Stock por Ubicación"
                   create="false"
                   edit="false"
                   delete="false"
@@ -26,7 +26,7 @@
         </field>
     </record>
 
-    <!-- 2. Vista de Búsqueda (solo campos almacenados en BD para evitar ParseError en dominios) -->
+    <!-- 2. Vista de Búsqueda (solo campos almacenados en BD) -->
     <record id="view_stock_quant_readonly_search" model="ir.ui.view">
         <field name="name">stock.quant.readonly.finder.search</field>
         <field name="model">stock.quant</field>
@@ -46,9 +46,9 @@
         </field>
     </record>
 
-    <!-- 3. Acción de Ventana (solo modo lista, sin formulario editable ni botones de ajuste) -->
+    <!-- 3. Acción de Ventana -->
     <record id="action_stock_quant_readonly_finder" model="ir.actions.act_window">
-        <field name="name">Consulta de Stock y Ubicación</field>
+        <field name="name">Stock por Ubicación</field>
         <field name="res_model">stock.quant</field>
         <field name="view_mode">list</field>
         <field name="view_id" ref="view_stock_quant_readonly_list"/>
@@ -70,11 +70,20 @@
         <field name="group_ids" eval="[(4, ref('stock_location_finder.group_stock_location_viewer'))]"/>
     </record>
 
-    <!-- 5. Pestaña "Consulta de Stock" en la barra superior de Inventario -->
-    <menuitem id="menu_stock_quant_readonly_finder"
-              name="Consulta de Stock"
-              parent="stock.menu_stock_root"
+    <!-- 5. Pestaña Principal Desplegable: "Consulta de Stock" -->
+    <record id="menu_stock_quant_readonly_finder" model="ir.ui.menu">
+        <field name="name">Consulta de Stock</field>
+        <field name="parent_id" ref="stock.menu_stock_root"/>
+        <field name="sequence">15</field>
+        <field name="action" eval="False"/>
+        <field name="group_ids" eval="[(6, 0, [ref('stock_location_finder.group_stock_location_viewer'), ref('stock.group_stock_user')])]"/>
+    </record>
+
+    <!-- 6. Submenú 1 dentro de Consulta de Stock: "Stock por Ubicación" -->
+    <menuitem id="menu_stock_quant_location_sub"
+              name="Stock por Ubicación"
+              parent="menu_stock_quant_readonly_finder"
               action="action_stock_quant_readonly_finder"
-              sequence="15"
+              sequence="10"
               groups="stock_location_finder.group_stock_location_viewer,stock.group_stock_user"/>
 </odoo>

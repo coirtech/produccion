@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Vista de Lista Solo Lectura para Historial de Movimientos con colores nativos (Verde = Entrada, Rojo = Salida) -->
+    <record id="view_stock_move_line_readonly_list" model="ir.ui.view">
+        <field name="name">stock.move.line.readonly.finder.list</field>
+        <field name="model">stock.move.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Historial de Movimientos"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                  import="false"
+                  multi_edit="0"
+                  default_order="date desc, id desc">
+                <!-- Campos auxiliares invisibles para evaluar si es Entrada o Salida igual que Odoo nativo -->
+                <field name="location_usage" column_invisible="True"/>
+                <field name="location_dest_usage" column_invisible="True"/>
+
+                <field name="date" string="Fecha" readonly="1"/>
+                <field name="reference" string="Referencia" readonly="1"/>
+                <field name="origin" string="Documento Origen" optional="show" readonly="1"/>
+                <field name="product_id" string="Producto" readonly="1" options="{'no_open': True}"/>
+                <field name="lot_id" string="Lote / Nº Serie" groups="stock.group_production_lot" optional="show" readonly="1" options="{'no_open': True}"/>
+                <field name="location_id" string="Desde" readonly="1" options="{'no_open': True}"/>
+                <field name="location_dest_id" string="Hacia" readonly="1" options="{'no_open': True}"/>
+                <field name="quantity" string="Cantidad" readonly="1"
+                       decoration-bf="1"
+                       decoration-success="(location_usage not in ('internal','transit')) and (location_dest_usage in ('internal','transit'))"
+                       decoration-danger="(location_usage in ('internal','transit')) and (location_dest_usage not in ('internal','transit'))"/>
+                <field name="product_uom_id" string="Unidad" groups="uom.group_uom" readonly="1" options="{'no_open': True}"/>
+                <field name="state" string="Estado" widget="badge" decoration-success="state == 'done'" optional="hide" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 2. Vista de Búsqueda (solo campos almacenados en stock.move.line) -->
+    <record id="view_stock_move_line_readonly_search" model="ir.ui.view">
+        <field name="name">stock.move.line.readonly.finder.search</field>
+        <field name="model">stock.move.line</field>
+        <field name="arch" type="xml">
+            <search string="Buscar en Historial de Movimientos">
+                <field name="product_id" string="Producto / Código / Código de Barras"/>
+                <field name="reference" string="Referencia (ej. WH/IN, WH/OUT)"/>
+                <field name="origin" string="Documento Origen (ej. Orden de Venta/Compra)"/>
+                <field name="location_id" string="Ubicación Origen (Desde)"/>
+                <field name="location_dest_id" string="Ubicación Destino (Hacia)"/>
+                <field name="lot_id" string="Lote / Nº Serie" groups="stock.group_production_lot"/>
+                <filter name="incoming" string="Entradas" domain="[('location_id.usage', 'not in', ('internal', 'transit')), ('location_dest_id.usage', 'in', ('internal', 'transit'))]"/>
+                <filter name="outgoing" string="Salidas" domain="[('location_id.usage', 'in', ('internal', 'transit')), ('location_dest_id.usage', 'not in', ('internal', 'transit'))]"/>
+                <filter name="internal" string="Transferencias Internas" domain="[('location_id.usage', 'in', ('internal', 'transit')), ('location_dest_id.usage', 'in', ('internal', 'transit'))]"/>
+                <separator/>
+                <filter name="filter_date" string="Fecha" date="date"/>
+                <group>
+                    <filter name="group_by_product" string="Producto" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_by_location_from" string="Ubicación Origen" context="{'group_by': 'location_id'}"/>
+                    <filter name="group_by_location_to" string="Ubicación Destino" context="{'group_by': 'location_dest_id'}"/>
+                    <filter name="group_by_date" string="Fecha" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 3. Acción de Ventana (solo movimientos realizados: state = 'done') -->
+    <record id="action_stock_move_line_readonly_finder" model="ir.actions.act_window">
+        <field name="name">Historial de Movimientos</field>
+        <field name="res_model">stock.move.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_stock_move_line_readonly_list"/>
+        <field name="search_view_id" ref="view_stock_move_line_readonly_search"/>
+        <field name="domain">[('state', '=', 'done')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">
+                No se encontraron movimientos completados con esos criterios
+            </p>
+            <p>
+                Busca por producto, referencia de albarán, documento origen o ubicación.
+            </p>
+        </field>
+    </record>
+
+    <!-- 4. Submenú 2 dentro de Consulta de Stock: "Historial de Movimientos" -->
+    <menuitem id="menu_stock_move_line_readonly_finder"
+              name="Historial de Movimientos"
+              parent="menu_stock_quant_readonly_finder"
+              action="action_stock_move_line_readonly_finder"
+              sequence="20"
+              groups="stock_location_finder.group_stock_location_viewer,stock.group_stock_user"/>
+</odoo>

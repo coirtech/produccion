@@ -4,3 +4,6 @@ access_stock_location_viewer,stock.location.viewer,stock.model_stock_location,gr
 access_product_product_viewer,product.product.stock.viewer,product.model_product_product,group_stock_location_viewer,1,0,0,0
 access_product_template_viewer,product.template.stock.viewer,product.model_product_template,group_stock_location_viewer,1,0,0,0
 access_stock_lot_viewer,stock.lot.viewer,stock.model_stock_lot,group_stock_location_viewer,1,0,0,0
+access_stock_move_line_viewer,stock.move.line.viewer,stock.model_stock_move_line,group_stock_location_viewer,1,0,0,0
+access_stock_move_viewer,stock.move.viewer,stock.model_stock_move,group_stock_location_viewer,1,0,0,0
+access_stock_picking_viewer,stock.picking.viewer,stock.model_stock_picking,group_stock_location_viewer,1,0,0,0
