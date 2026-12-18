@@ -8,8 +8,12 @@
                 <group>
                     <field name="partner_id" invisible="1"/>
                     <field name="available_so_ids" invisible="1"/>
-                    <field name="sale_order_id" options="{'no_create': True}"/>
-                    <field name="client_order_ref" placeholder="Ej. PO-9988"/>
+                    <field name="sale_order_ids"
+                           widget="many2many_tags"
+                           options="{'no_create': True}"
+                           placeholder="Selecciona una o varias OV (ej. S01908, S02525)"/>
+                    <field name="client_order_ref"
+                           placeholder="Ej. S02525 o PO-9988"/>
                 </group>
                 <footer>
                     <button name="action_apply_filter" string="Aplicar filtro" type="object" class="btn-primary"/>

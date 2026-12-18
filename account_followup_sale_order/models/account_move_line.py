@@ -1,3 +1,4 @@
+import re
 from odoo import api, fields, models
 
 
@@ -22,9 +23,32 @@ class AccountMoveLine(models.Model):
         "move_id.invoice_line_ids.sale_line_ids.order_id",
         "move_id.invoice_line_ids.sale_line_ids.order_id.client_order_ref",
         "move_id.reversed_entry_id.invoice_line_ids.sale_line_ids.order_id",
+        "move_id.invoice_origin",
+        "move_id.reversed_entry_id.invoice_origin",
         "move_id.ref",
     )
     def _compute_followup_sale_info(self):
+        SaleOrder = self.env["sale.order"].sudo()
+
+        candidate_tokens = set()
+        for aml in self:
+            move = aml.move_id
+            for raw_text in (
+                move.invoice_origin,
+                move.reversed_entry_id.invoice_origin if move.reversed_entry_id else False,
+                move.ref,
+            ):
+                if raw_text:
+                    for token in re.split(r"[,;\s()]+", raw_text):
+                        clean = token.strip()
+                        if len(clean) >= 3:
+                            candidate_tokens.add(clean)
+
+        so_by_name = {}
+        if candidate_tokens:
+            matched_sos = SaleOrder.search([("name", "in", list(candidate_tokens))])
+            so_by_name = {so.name: so for so in matched_sos}
+
         for aml in self:
             move = aml.move_id
             sale_orders = move.invoice_line_ids.sale_line_ids.order_id
@@ -33,6 +57,23 @@ class AccountMoveLine(models.Model):
                 sale_orders = move.reversed_entry_id.invoice_line_ids.sale_line_ids.order_id
 
             so = sale_orders[:1]
+
+            # Respaldo por invoice_origin o ref si la factura se vinculó por texto
+            if not so:
+                for raw_text in (
+                    move.invoice_origin,
+                    move.reversed_entry_id.invoice_origin if move.reversed_entry_id else False,
+                    move.ref,
+                ):
+                    if raw_text:
+                        for token in re.split(r"[,;\s()]+", raw_text):
+                            clean = token.strip()
+                            if clean in so_by_name:
+                                so = so_by_name[clean]
+                                break
+                    if so:
+                        break
+
             aml.followup_sale_order_id = so.id if so else False
 
             if so and so.client_order_ref:
@@ -41,7 +82,6 @@ class AccountMoveLine(models.Model):
                 aml.followup_client_order_ref = move.ref or False
 
     def _is_excluded_from_followup(self):
-        """Compatibilidad con Odoo 19 para líneas excluidas de seguimiento."""
         self.ensure_one()
         for fname in ("no_followup", "exclude_from_followup"):
             if fname in self._fields:
@@ -49,8 +89,6 @@ class AccountMoveLine(models.Model):
         return False
 
     def _get_applied_partials_for_followup(self):
-        """Devuelve los pagos/notas aplicados parcialmente a este apunte contable
-        en la moneda original del documento."""
         self.ensure_one()
         applied = []
         is_foreign = bool(self.currency_id and self.currency_id != self.company_currency_id)

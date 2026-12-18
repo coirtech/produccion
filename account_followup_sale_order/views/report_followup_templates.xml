@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Plantilla compartida (Pantalla de Seguimiento + PDF de Estado de Cuenta) -->
     <template id="followup_grouped_screen_table">
         <div class="o_followup_so_statement">
             <t t-if="not currency_groups">
@@ -9,19 +8,21 @@
                 </div>
             </t>
 
+            <t t-set="active_so_names" t-value="partner._get_active_filter_so_names_str()"/>
+
             <t t-foreach="currency_groups" t-as="cgroup">
                 <div class="mb-4" style="page-break-inside: avoid;">
                     <!-- NIVEL 1: Encabezado de Moneda -->
                     <div style="background-color: #1f2937; color: #ffffff; padding: 8px 12px; font-weight: bold; font-size: 14px; border-radius: 4px 4px 0 0;">
                         <span>ESTADO DE CUENTA EN </span>
                         <span t-out="cgroup['currency'].name"/>
-                        <t t-if="partner.followup_filter_po_ref">
-                            <span> | Filtro OC: </span>
-                            <span t-out="partner.followup_filter_po_ref"/>
-                        </t>
-                        <t t-if="partner.followup_filter_so_id">
+                        <t t-if="active_so_names">
                             <span> | Filtro OV: </span>
-                            <span t-out="partner.followup_filter_so_id.name"/>
+                            <span t-out="active_so_names"/>
+                        </t>
+                        <t t-if="partner.followup_filter_po_ref">
+                            <span> | Filtro Folio/OC: </span>
+                            <span t-out="partner.followup_filter_po_ref"/>
                         </t>
                     </div>
 

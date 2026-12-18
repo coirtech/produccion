@@ -7,13 +7,24 @@ class ResPartner(models.Model):
 
     followup_filter_so_id = fields.Many2one(
         comodel_name="sale.order",
-        string="Filtrar por OV",
-        domain="[('partner_id', 'child_of', commercial_partner_id)]",
-        help="Filtra la vista de seguimiento y el PDF por una Orden de Venta específica.",
+        string="Filtrar por OV (Individual)",
+    )
+    followup_filter_so_ids = fields.Many2many(
+        comodel_name="sale.order",
+        relation="res_partner_followup_filter_so_rel",
+        column1="partner_id",
+        column2="sale_order_id",
+        string="Filtrar por Órdenes de Venta",
+        domain="[('id', 'in', followup_available_so_ids)]",
+        help="Selecciona una o varias Órdenes de Venta con saldo pendiente.",
+    )
+    followup_available_so_ids = fields.Many2many(
+        comodel_name="sale.order",
+        compute="_compute_followup_available_so_ids",
     )
     followup_filter_po_ref = fields.Char(
-        string="Filtrar por OC Cliente",
-        help="Filtra la vista de seguimiento y el PDF por referencia de Orden de Compra del cliente.",
+        string="Folio OV / OC Cliente",
+        help="Escribe uno o varios folios separados por coma (ej. S02525, PO-9988).",
     )
     followup_grouped_html = fields.Html(
         string="Estado de Cuenta Agrupado por OV",
@@ -21,19 +32,33 @@ class ResPartner(models.Model):
         sanitize=False,
     )
 
+    @api.depends("commercial_partner_id")
+    def _compute_followup_available_so_ids(self):
+        for partner in self:
+            amls = partner._get_open_followup_base_amls()
+            so_ids = amls.mapped("followup_sale_order_id").ids
+            partner.followup_available_so_ids = [(6, 0, so_ids)]
+
     def _get_statement_today_str(self):
         return fields.Date.context_today(self).strftime("%Y-%m-%d")
+
+    def _get_active_filter_so_names_str(self):
+        self.ensure_one()
+        ids = self._get_active_filter_so_ids()
+        if not ids:
+            return ""
+        return ", ".join(self.env["sale.order"].browse(ids).mapped("name"))
 
     def action_clear_followup_so_filters(self):
         self.ensure_one()
         self.write({
             "followup_filter_so_id": False,
+            "followup_filter_so_ids": [(5, 0, 0)],
             "followup_filter_po_ref": False,
         })
         return True
 
     def action_open_so_grouped_statement(self):
-        """Abre directamente la vista dedicada de Estado de Cuenta por Moneda y OV."""
         self.ensure_one()
         view = self.env.ref("account_followup_sale_order.res_partner_so_statement_form_view")
         return {
@@ -47,14 +72,12 @@ class ResPartner(models.Model):
         }
 
     def action_print_so_grouped_statement_pdf(self):
-        """Imprime el PDF del Estado de Cuenta agrupado por Moneda y OV."""
         self.ensure_one()
         return self.env.ref(
             "account_followup_sale_order.action_report_partner_so_statement"
         ).report_action(self)
 
     def _get_open_followup_base_amls(self):
-        """Obtiene los apuntes abiertos por cobrar del cliente en Odoo 19."""
         self.ensure_one()
         if "unreconciled_aml_ids" in self._fields:
             amls = self.unreconciled_aml_ids.filtered(
@@ -71,32 +94,59 @@ class ResPartner(models.Model):
             ]).filtered(lambda l: not l._is_excluded_from_followup())
         return amls
 
+    def _get_active_filter_so_ids(self, options=None):
+        self.ensure_one()
+        options = options or {}
+        if options.get("filter_so_ids"):
+            return list(options["filter_so_ids"])
+        ids = set(self.followup_filter_so_ids.ids)
+        if self.followup_filter_so_id:
+            ids.add(self.followup_filter_so_id.id)
+        return list(ids)
+
     def _get_filtered_followup_amls(self, options=None):
-        """Aplica los filtros de Orden de Venta y Orden de Compra."""
         self.ensure_one()
         options = options or {}
         amls = self._get_open_followup_base_amls()
 
-        filter_so_id = options.get("filter_so_id") or self.followup_filter_so_id.id
+        filter_so_ids = self._get_active_filter_so_ids(options=options)
         filter_po_ref = (
             options.get("filter_po_ref")
             if "filter_po_ref" in options
             else self.followup_filter_po_ref
         )
 
-        if filter_so_id:
-            amls = amls.filtered(lambda l: l.followup_sale_order_id.id == filter_so_id)
+        if filter_so_ids:
+            so_names = [
+                n.lower()
+                for n in self.env["sale.order"].browse(filter_so_ids).mapped("name")
+                if n
+            ]
+            amls = amls.filtered(
+                lambda l: l.followup_sale_order_id.id in filter_so_ids
+                or any(
+                    n in (l.move_id.invoice_origin or "").lower()
+                    or n in (l.ref or "").lower()
+                    for n in so_names
+                )
+            )
 
         if filter_po_ref:
-            needle = filter_po_ref.strip().lower()
-            amls = amls.filtered(
-                lambda l: needle in (l.followup_client_order_ref or "").lower()
-            )
+            tokens = [t.strip().lower() for t in filter_po_ref.split(",") if t.strip()]
+            if tokens:
+                amls = amls.filtered(
+                    lambda l: any(
+                        tok in (l.followup_client_order_ref or "").lower()
+                        or tok in (l.followup_sale_order_id.name or "").lower()
+                        or tok in (l.move_id.invoice_origin or "").lower()
+                        or tok in (l.ref or "").lower()
+                        for tok in tokens
+                    )
+                )
 
         return amls.sorted(key=lambda l: (l.date or fields.Date.today(), l.id))
 
     def _get_followup_grouped_by_currency_and_so(self, options=None):
-        """Construye la jerarquía de 2 niveles: Moneda -> Orden de Venta."""
         self.ensure_one()
         amls = self._get_filtered_followup_amls(options=options)
         company_currency = self.env.company.currency_id
@@ -193,7 +243,6 @@ class ResPartner(models.Model):
         return result
 
     def _prepare_followup_aml_vals(self, aml, currency, today):
-        """Normaliza importes en la moneda original del bloque."""
         company_currency = self.env.company.currency_id
         if aml.currency_id and aml.currency_id == currency and currency != company_currency:
             original_amount = aml.amount_currency
@@ -222,6 +271,7 @@ class ResPartner(models.Model):
 
     @api.depends(
         "followup_filter_so_id",
+        "followup_filter_so_ids",
         "followup_filter_po_ref",
     )
     def _compute_followup_grouped_html(self):

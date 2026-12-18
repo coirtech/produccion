@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="account_followup_sale_order.SaleOrderFilterDropdown">
+        <Dropdown>
+            <button class="btn btn-secondary"
+                    t-att-class="{ 'active': (controller.options.sale_order_ids and controller.options.sale_order_ids.length) or controller.options.so_po_search }">
+                <i class="fa fa-shopping-cart me-1"/>
+                <t t-out="getSaleOrderFilterSummary()"/>
+            </button>
+
+            <t t-set-slot="content">
+                <div class="p-3" style="min-width: 340px;" t-on-click.stop="">
+                    <div class="fw-bold mb-2">Seleccionar una o varias Órdenes de Venta</div>
+                    <div class="mb-3">
+                        <MultiRecordSelector t-props="getSaleOrderSelectorProps()"/>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="toggle_only_open_so"
+                               t-att-checked="controller.options.only_open_sale_orders"
+                               t-on-change="toggleOnlyOpenSaleOrders"/>
+                        <label class="form-check-label small" for="toggle_only_open_so">
+                            Mostrar en la lista solo OV con saldo pendiente
+                        </label>
+                    </div>
+
+                    <div class="fw-bold mb-1">Búsqueda rápida por folio OV u OC</div>
+                    <div class="text-muted small mb-1">
+                        Ej. S02525 o S01908, S02525 o PO-9988 (Enter para aplicar)
+                    </div>
+                    <input type="text"
+                           class="form-control form-control-sm mb-2"
+                           placeholder="Escribir folio OV u OC..."
+                           t-att-value="controller.options.so_po_search or ''"
+                           t-on-keydown="onSoPoSearchKeydown"
+                           t-on-change="onSoPoSearchChange"/>
+
+                    <div class="d-flex justify-content-end mt-2"
+                         t-if="(controller.options.sale_order_ids and controller.options.sale_order_ids.length) or controller.options.so_po_search">
+                        <button type="button"
+                                class="btn btn-link btn-sm text-danger p-0"
+                                t-on-click="clearSaleOrderFilters">
+                            <i class="fa fa-times me-1"/>Limpiar filtro OV/OC
+                        </button>
+                    </div>
+                </div>
+            </t>
+        </Dropdown>
+    </t>
+
+    <t t-name="account_followup_sale_order.AccountReportFiltersCustomizable"
+       t-inherit="account_reports.AccountReportFiltersCustomizable"
+       t-inherit-mode="extension">
+        <xpath expr="//div[@id='filter_partner']" position="after">
+            <div id="filter_sale_order"
+                 class="filter_sale_order"
+                 t-if="controller.options.filter_sale_order">
+                <t t-call="account_followup_sale_order.SaleOrderFilterDropdown"/>
+            </div>
+        </xpath>
+    </t>
+
+</templates>

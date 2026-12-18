@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 1. Herencia sobre base.view_partner_form (compatible con Odoo 19 y Seguimiento) -->
     <record id="view_partner_form_inherit_so_followup" model="ir.ui.view">
         <field name="name">res.partner.form.inherit.so.followup</field>
         <field name="model">res.partner</field>
@@ -24,21 +23,23 @@
                 <page string="Estado de Cuenta por OV"
                       name="followup_by_sale_order_page"
                       groups="account.group_account_invoice">
+                    <field name="followup_available_so_ids" invisible="1"/>
                     <group string="Filtros por Orden de Venta / Orden de Compra">
                         <group>
-                            <field name="followup_filter_so_id"
+                            <field name="followup_filter_so_ids"
+                                   widget="many2many_tags"
                                    options="{'no_create': True}"
-                                   placeholder="Todas las Órdenes de Venta"/>
+                                   placeholder="Selecciona una o varias OV abiertas (ej. S02525)"/>
                         </group>
                         <group>
                             <field name="followup_filter_po_ref"
-                                   placeholder="Buscar por OC del cliente..."/>
+                                   placeholder="Escribir folio OV u OC (ej. S02525, PO-9988)..."/>
                         </group>
                     </group>
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <button name="%(action_open_followup_so_filter_wizard)d"
                                 type="action"
-                                string="Ver solo OV con saldo abierto"
+                                string="Selector rápido de OV abiertas"
                                 icon="fa-filter"
                                 class="btn-secondary btn-sm"/>
                         <button name="action_print_so_grouped_statement_pdf"
@@ -51,7 +52,7 @@
                                 string="Limpiar filtros"
                                 icon="fa-times"
                                 class="btn-link btn-sm"
-                                invisible="not followup_filter_so_id and not followup_filter_po_ref"/>
+                                invisible="not followup_filter_so_ids and not followup_filter_po_ref"/>
                     </div>
                     <field name="followup_grouped_html" readonly="1"/>
                 </page>
@@ -59,7 +60,6 @@
         </field>
     </record>
 
-    <!-- 2. Vista dedicada a pantalla completa para Estado de Cuenta por OV -->
     <record id="res_partner_so_statement_form_view" model="ir.ui.view">
         <field name="name">res.partner.so.statement.form</field>
         <field name="model">res.partner</field>
@@ -81,9 +81,10 @@
                             type="object"
                             string="Limpiar filtros"
                             class="btn-secondary"
-                            invisible="not followup_filter_so_id and not followup_filter_po_ref"/>
+                            invisible="not followup_filter_so_ids and not followup_filter_po_ref"/>
                 </header>
                 <sheet>
+                    <field name="followup_available_so_ids" invisible="1"/>
                     <div class="oe_title">
                         <h1>
                             <field name="name" readonly="1"/>
@@ -91,13 +92,14 @@
                     </div>
                     <group string="Filtros activos">
                         <group>
-                            <field name="followup_filter_so_id"
+                            <field name="followup_filter_so_ids"
+                                   widget="many2many_tags"
                                    options="{'no_create': True}"
-                                   placeholder="Todas las Órdenes de Venta"/>
+                                   placeholder="Selecciona una o varias OV abiertas..."/>
                         </group>
                         <group>
                             <field name="followup_filter_po_ref"
-                                   placeholder="Escribe la OC del cliente..."/>
+                                   placeholder="Escribir folio OV u OC..."/>
                         </group>
                     </group>
                     <field name="followup_grouped_html" readonly="1"/>

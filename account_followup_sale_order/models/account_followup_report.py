@@ -7,6 +7,6 @@ class AccountFollowupReport(models.AbstractModel):
     def _get_followup_report_options(self, partner, options=None):
         res = super()._get_followup_report_options(partner, options=options)
         if isinstance(res, dict):
-            res["filter_so_id"] = partner.followup_filter_so_id.id
+            res["filter_so_ids"] = partner._get_active_filter_so_ids()
             res["filter_po_ref"] = partner.followup_filter_po_ref or False
         return res
