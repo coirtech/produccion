@@ -81,7 +81,6 @@
                                                       t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
                                             </td>
                                         </tr>
-                                        <!-- Pagos parciales o notas de crédito aplicadas a esta factura -->
                                         <t t-foreach="line['applied_partials']" t-as="partial">
                                             <tr style="color: #6b7280; font-size: 11.5px; background-color: #fafafa;">
                                                 <td style="padding-left: 20px;">
@@ -212,12 +211,41 @@
         </div>
     </template>
 
-    <!-- Herencia del PDF oficial de Seguimiento (account_followup) -->
-    <template id="template_followup_report_inherit_so"
-              inherit_id="account_followup.report_followup_print_all">
-        <xpath expr="//table[contains(@class, 'o_account_reports_table') or contains(@class, 'table')]" position="replace">
-            <t t-set="currency_groups" t-value="partner._get_followup_grouped_by_currency_and_so()"/>
-            <t t-call="account_followup_sale_order.followup_grouped_screen_table"/>
-        </xpath>
+    <!-- Reporte PDF dedicado -->
+    <template id="report_partner_so_statement_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="partner">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="mb-4">
+                            <h3 class="mb-1">Estado de Cuenta por Orden de Venta</h3>
+                            <div>
+                                <strong>Cliente: </strong><span t-out="partner.display_name"/>
+                                <t t-if="partner.vat">
+                                    <span> | <strong>RFC/NIF: </strong><span t-out="partner.vat"/></span>
+                                </t>
+                            </div>
+                            <div>
+                                <strong>Fecha de corte: </strong>
+                                <span t-out="partner._get_statement_today_str()"/>
+                            </div>
+                        </div>
+                        <t t-set="currency_groups" t-value="partner._get_followup_grouped_by_currency_and_so()"/>
+                        <t t-call="account_followup_sale_order.followup_grouped_screen_table"/>
+                    </div>
+                </t>
+            </t>
+        </t>
     </template>
+
+    <record id="action_report_partner_so_statement" model="ir.actions.report">
+        <field name="name">Estado de Cuenta por OV</field>
+        <field name="model">res.partner</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">account_followup_sale_order.report_partner_so_statement_document</field>
+        <field name="report_file">account_followup_sale_order.report_partner_so_statement_document</field>
+        <field name="print_report_name">'Estado_Cuenta_OV_%s' % (object.name or 'Cliente')</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_type">report</field>
+    </record>
 </odoo>

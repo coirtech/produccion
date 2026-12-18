@@ -1,24 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="customer_statements_form_view_inherit_so" model="ir.ui.view">
-        <field name="name">res.partner.followup.form.inherit.so</field>
+    <!-- 1. Herencia sobre base.view_partner_form (compatible con Odoo 19 y Seguimiento) -->
+    <record id="view_partner_form_inherit_so_followup" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.so.followup</field>
         <field name="model">res.partner</field>
-        <field name="inherit_id" ref="account_followup.customer_statements_form_view"/>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="priority" eval="95"/>
         <field name="arch" type="xml">
-            <!-- Barra de filtros por OV y OC antes de las líneas abiertas -->
-            <xpath expr="//field[@name='unreconciled_aml_ids']" position="before">
-                <group string="Filtros por Orden de Venta / Orden de Compra" col="4" class="o_followup_so_filters mb-3">
-                    <field name="followup_filter_so_id"
-                           options="{'no_create': True}"
-                           placeholder="Todas las Órdenes de Venta"/>
-                    <field name="followup_filter_po_ref"
-                           placeholder="Buscar por OC del cliente..."/>
-                    <div colspan="4" class="d-flex gap-2">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_so_grouped_statement"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-list-alt"
+                        groups="account.group_account_invoice">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Estado Cuenta</span>
+                        <span class="o_stat_text">por OV / OC</span>
+                    </div>
+                </button>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Estado de Cuenta por OV"
+                      name="followup_by_sale_order_page"
+                      groups="account.group_account_invoice">
+                    <group string="Filtros por Orden de Venta / Orden de Compra">
+                        <group>
+                            <field name="followup_filter_so_id"
+                                   options="{'no_create': True}"
+                                   placeholder="Todas las Órdenes de Venta"/>
+                        </group>
+                        <group>
+                            <field name="followup_filter_po_ref"
+                                   placeholder="Buscar por OC del cliente..."/>
+                        </group>
+                    </group>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
                         <button name="%(action_open_followup_so_filter_wizard)d"
                                 type="action"
                                 string="Ver solo OV con saldo abierto"
                                 icon="fa-filter"
                                 class="btn-secondary btn-sm"/>
+                        <button name="action_print_so_grouped_statement_pdf"
+                                type="object"
+                                string="Imprimir PDF por OV"
+                                icon="fa-print"
+                                class="btn-primary btn-sm"/>
                         <button name="action_clear_followup_so_filters"
                                 type="object"
                                 string="Limpiar filtros"
@@ -26,20 +53,56 @@
                                 class="btn-link btn-sm"
                                 invisible="not followup_filter_so_id and not followup_filter_po_ref"/>
                     </div>
-                </group>
-
-                <!-- Vista agrupada por Moneda -> Orden de Venta -->
-                <div class="o_followup_grouped_container mb-4">
-                    <field name="followup_grouped_html" nolabel="1" readonly="1"/>
-                </div>
-                <separator string="Detalle técnico de apuntes contables (Edición / Exclusión)"/>
+                    <field name="followup_grouped_html" readonly="1"/>
+                </page>
             </xpath>
+        </field>
+    </record>
 
-            <!-- Mostrar OV y OC también en la lista técnica nativa de apuntes -->
-            <xpath expr="//field[@name='unreconciled_aml_ids']//list" position="inside">
-                <field name="followup_sale_order_id" optional="show"/>
-                <field name="followup_client_order_ref" optional="show"/>
-            </xpath>
+    <!-- 2. Vista dedicada a pantalla completa para Estado de Cuenta por OV -->
+    <record id="res_partner_so_statement_form_view" model="ir.ui.view">
+        <field name="name">res.partner.so.statement.form</field>
+        <field name="model">res.partner</field>
+        <field name="priority" eval="999"/>
+        <field name="arch" type="xml">
+            <form string="Estado de Cuenta por Orden de Venta" create="0" delete="0">
+                <header>
+                    <button name="action_print_so_grouped_statement_pdf"
+                            type="object"
+                            string="Imprimir PDF"
+                            icon="fa-print"
+                            class="btn-primary"/>
+                    <button name="%(action_open_followup_so_filter_wizard)d"
+                            type="action"
+                            string="Filtrar OV con saldo abierto"
+                            icon="fa-filter"
+                            class="btn-secondary"/>
+                    <button name="action_clear_followup_so_filters"
+                            type="object"
+                            string="Limpiar filtros"
+                            class="btn-secondary"
+                            invisible="not followup_filter_so_id and not followup_filter_po_ref"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group string="Filtros activos">
+                        <group>
+                            <field name="followup_filter_so_id"
+                                   options="{'no_create': True}"
+                                   placeholder="Todas las Órdenes de Venta"/>
+                        </group>
+                        <group>
+                            <field name="followup_filter_po_ref"
+                                   placeholder="Escribe la OC del cliente..."/>
+                        </group>
+                    </group>
+                    <field name="followup_grouped_html" readonly="1"/>
+                </sheet>
+            </form>
         </field>
     </record>
 </odoo>

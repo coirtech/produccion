@@ -21,6 +21,9 @@ class ResPartner(models.Model):
         sanitize=False,
     )
 
+    def _get_statement_today_str(self):
+        return fields.Date.context_today(self).strftime("%Y-%m-%d")
+
     def action_clear_followup_so_filters(self):
         self.ensure_one()
         self.write({
@@ -29,24 +32,47 @@ class ResPartner(models.Model):
         })
         return True
 
+    def action_open_so_grouped_statement(self):
+        """Abre directamente la vista dedicada de Estado de Cuenta por Moneda y OV."""
+        self.ensure_one()
+        view = self.env.ref("account_followup_sale_order.res_partner_so_statement_form_view")
+        return {
+            "name": f"Estado de Cuenta por OV - {self.display_name}",
+            "type": "ir.actions.act_window",
+            "res_model": "res.partner",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [(view.id, "form")],
+            "target": "current",
+        }
+
+    def action_print_so_grouped_statement_pdf(self):
+        """Imprime el PDF del Estado de Cuenta agrupado por Moneda y OV."""
+        self.ensure_one()
+        return self.env.ref(
+            "account_followup_sale_order.action_report_partner_so_statement"
+        ).report_action(self)
+
     def _get_open_followup_base_amls(self):
-        """Obtiene los apuntes abiertos del cliente de forma segura en Odoo 19."""
+        """Obtiene los apuntes abiertos por cobrar del cliente en Odoo 19."""
         self.ensure_one()
         if "unreconciled_aml_ids" in self._fields:
-            amls = self.unreconciled_aml_ids
+            amls = self.unreconciled_aml_ids.filtered(
+                lambda l: l.parent_state == "posted"
+                and not l.reconciled
+                and not l._is_excluded_from_followup()
+            )
         else:
             amls = self.env["account.move.line"].search([
                 ("partner_id", "child_of", self.commercial_partner_id.id),
                 ("account_id.account_type", "=", "asset_receivable"),
                 ("reconciled", "=", False),
                 ("parent_state", "=", "posted"),
-            ])
-        return amls.filtered(
-            lambda l: l.parent_state == "posted" and not l._is_excluded_from_followup()
-        )
+            ]).filtered(lambda l: not l._is_excluded_from_followup())
+        return amls
 
     def _get_filtered_followup_amls(self, options=None):
-        """Obtiene los apuntes abiertos de seguimiento aplicando filtros de OV y OC."""
+        """Aplica los filtros de Orden de Venta y Orden de Compra."""
         self.ensure_one()
         options = options or {}
         amls = self._get_open_followup_base_amls()
@@ -70,13 +96,7 @@ class ResPartner(models.Model):
         return amls.sorted(key=lambda l: (l.date or fields.Date.today(), l.id))
 
     def _get_followup_grouped_by_currency_and_so(self, options=None):
-        """Construye la jerarquía de 2 niveles:
-        Nivel 1: Moneda (currency)
-        Nivel 2:
-          - Bloques por Orden de Venta (ordenados por fecha y nombre de OV)
-          - Bloque 'Documentos sin Orden de Venta' (facturas manuales / saldos iniciales)
-          - Bloque 'Pagos / Anticipos sin conciliar' (saldos a favor no aplicados)
-        """
+        """Construye la jerarquía de 2 niveles: Moneda -> Orden de Venta."""
         self.ensure_one()
         amls = self._get_filtered_followup_amls(options=options)
         company_currency = self.env.company.currency_id
@@ -173,7 +193,7 @@ class ResPartner(models.Model):
         return result
 
     def _prepare_followup_aml_vals(self, aml, currency, today):
-        """Normaliza importes en la moneda del bloque (sin mezclar distintas monedas)."""
+        """Normaliza importes en la moneda original del bloque."""
         company_currency = self.env.company.currency_id
         if aml.currency_id and aml.currency_id == currency and currency != company_currency:
             original_amount = aml.amount_currency
@@ -201,9 +221,6 @@ class ResPartner(models.Model):
         }
 
     @api.depends(
-        "unreconciled_aml_ids",
-        "unreconciled_aml_ids.amount_residual",
-        "unreconciled_aml_ids.amount_residual_currency",
         "followup_filter_so_id",
         "followup_filter_po_ref",
     )
