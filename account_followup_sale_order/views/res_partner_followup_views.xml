@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="customer_statements_form_view_inherit_so" model="ir.ui.view">
+        <field name="name">res.partner.followup.form.inherit.so</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account_followup.customer_statements_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Barra de filtros por OV y OC antes de las líneas abiertas -->
+            <xpath expr="//field[@name='unreconciled_aml_ids']" position="before">
+                <group string="Filtros por Orden de Venta / Orden de Compra" col="4" class="o_followup_so_filters mb-3">
+                    <field name="followup_filter_so_id"
+                           options="{'no_create': True}"
+                           placeholder="Todas las Órdenes de Venta"/>
+                    <field name="followup_filter_po_ref"
+                           placeholder="Buscar por OC del cliente..."/>
+                    <div colspan="4" class="d-flex gap-2">
+                        <button name="%(action_open_followup_so_filter_wizard)d"
+                                type="action"
+                                string="Ver solo OV con saldo abierto"
+                                icon="fa-filter"
+                                class="btn-secondary btn-sm"/>
+                        <button name="action_clear_followup_so_filters"
+                                type="object"
+                                string="Limpiar filtros"
+                                icon="fa-times"
+                                class="btn-link btn-sm"
+                                invisible="not followup_filter_so_id and not followup_filter_po_ref"/>
+                    </div>
+                </group>
+
+                <!-- Vista agrupada por Moneda -> Orden de Venta -->
+                <div class="o_followup_grouped_container mb-4">
+                    <field name="followup_grouped_html" nolabel="1" readonly="1"/>
+                </div>
+                <separator string="Detalle técnico de apuntes contables (Edición / Exclusión)"/>
+            </xpath>
+
+            <!-- Mostrar OV y OC también en la lista técnica nativa de apuntes -->
+            <xpath expr="//field[@name='unreconciled_aml_ids']//list" position="inside">
+                <field name="followup_sale_order_id" optional="show"/>
+                <field name="followup_client_order_ref" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

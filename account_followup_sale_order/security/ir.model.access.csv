@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_followup_so_filter_wizard_account_user,followup.so.filter.wizard.user,model_followup_so_filter_wizard,account.group_account_invoice,1,1,1,1

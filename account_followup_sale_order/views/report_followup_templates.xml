@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Plantilla compartida (Pantalla de Seguimiento + PDF de Estado de Cuenta) -->
+    <template id="followup_grouped_screen_table">
+        <div class="o_followup_so_statement">
+            <t t-if="not currency_groups">
+                <div class="alert alert-info mb-0" role="status">
+                    No hay saldos pendientes que coincidan con los filtros actuales.
+                </div>
+            </t>
+
+            <t t-foreach="currency_groups" t-as="cgroup">
+                <div class="mb-4" style="page-break-inside: avoid;">
+                    <!-- NIVEL 1: Encabezado de Moneda -->
+                    <div style="background-color: #1f2937; color: #ffffff; padding: 8px 12px; font-weight: bold; font-size: 14px; border-radius: 4px 4px 0 0;">
+                        <span>ESTADO DE CUENTA EN </span>
+                        <span t-out="cgroup['currency'].name"/>
+                        <t t-if="partner.followup_filter_po_ref">
+                            <span> | Filtro OC: </span>
+                            <span t-out="partner.followup_filter_po_ref"/>
+                        </t>
+                        <t t-if="partner.followup_filter_so_id">
+                            <span> | Filtro OV: </span>
+                            <span t-out="partner.followup_filter_so_id.name"/>
+                        </t>
+                    </div>
+
+                    <!-- NIVEL 2: Bloques por Orden de Venta -->
+                    <t t-foreach="cgroup['so_blocks']" t-as="so_block">
+                        <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
+                            <div style="background-color: #f3f4f6; padding: 6px 10px; font-weight: 600; border-left: 4px solid #2563eb; margin-bottom: 8px;">
+                                <span>Orden de Venta: </span>
+                                <span t-out="so_block['so_name']"/>
+                                <t t-if="so_block['so_date']">
+                                    <span> | Fecha OV: </span>
+                                    <span t-out="so_block['so_date']" t-options='{"widget": "date"}'/>
+                                </t>
+                                <span> | OC Cliente: </span>
+                                <span t-out="so_block['client_order_ref']"/>
+                                <span style="float: right;">
+                                    Total OV:
+                                    <span t-out="so_block['so_amount_total']"
+                                          t-options='{"widget": "monetary", "display_currency": so_block["so_currency"]}'/>
+                                </span>
+                            </div>
+
+                            <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
+                                <thead>
+                                    <tr style="border-bottom: 1px solid #9ca3af; color: #374151;">
+                                        <th style="text-align: left;">Documento</th>
+                                        <th style="text-align: left;">Fecha</th>
+                                        <th style="text-align: left;">Vencimiento</th>
+                                        <th style="text-align: left;">Referencia / OC</th>
+                                        <th style="text-align: right;">Importe Original</th>
+                                        <th style="text-align: right;">Saldo Pendiente</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="so_block['lines']" t-as="line">
+                                        <tr>
+                                            <td>
+                                                <strong t-out="line['move_name']"/>
+                                            </td>
+                                            <td>
+                                                <span t-out="line['date']" t-options='{"widget": "date"}'/>
+                                            </td>
+                                            <td>
+                                                <span t-out="line['date_maturity']"
+                                                      t-options='{"widget": "date"}'
+                                                      t-att-style="'color: #dc2626; font-weight: 600;' if line['is_overdue'] else ''"/>
+                                            </td>
+                                            <td>
+                                                <span t-out="line['ref']"/>
+                                            </td>
+                                            <td style="text-align: right;">
+                                                <span t-out="line['original_amount']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                            </td>
+                                            <td style="text-align: right; font-weight: 600;">
+                                                <span t-out="line['residual']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                            </td>
+                                        </tr>
+                                        <!-- Pagos parciales o notas de crédito aplicadas a esta factura -->
+                                        <t t-foreach="line['applied_partials']" t-as="partial">
+                                            <tr style="color: #6b7280; font-size: 11.5px; background-color: #fafafa;">
+                                                <td style="padding-left: 20px;">
+                                                    ↳ Pago/Aplicación: <span t-out="partial['move_name']"/>
+                                                </td>
+                                                <td>
+                                                    <span t-out="partial['date']" t-options='{"widget": "date"}'/>
+                                                </td>
+                                                <td/>
+                                                <td>
+                                                    <span t-out="partial['ref']"/>
+                                                </td>
+                                                <td style="text-align: right;">
+                                                    -<span t-out="partial['amount']"
+                                                           t-options='{"widget": "monetary", "display_currency": partial["currency"]}'/>
+                                                </td>
+                                                <td/>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="border-top: 1px solid #d1d5db; font-weight: bold; background-color: #f9fafb;">
+                                        <td colspan="5" style="text-align: right;">
+                                            Subtotal pendiente <span t-out="so_block['so_name']"/>:
+                                        </td>
+                                        <td style="text-align: right;">
+                                            <span t-out="so_block['subtotal']"
+                                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- BLOQUE DE CUADRE 1: Documentos sin Orden de Venta -->
+                    <t t-if="cgroup['without_so_lines']">
+                        <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
+                            <div style="background-color: #fef3c7; padding: 6px 10px; font-weight: 600; border-left: 4px solid #d97706; margin-bottom: 8px;">
+                                Documentos sin Orden de Venta (Facturas manuales / Saldos iniciales)
+                            </div>
+                            <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
+                                <tbody>
+                                    <t t-foreach="cgroup['without_so_lines']" t-as="line">
+                                        <tr>
+                                            <td><strong t-out="line['move_name']"/></td>
+                                            <td><span t-out="line['date']" t-options='{"widget": "date"}'/></td>
+                                            <td><span t-out="line['date_maturity']" t-options='{"widget": "date"}'/></td>
+                                            <td><span t-out="line['ref']"/></td>
+                                            <td style="text-align: right;">
+                                                <span t-out="line['original_amount']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                            </td>
+                                            <td style="text-align: right; font-weight: 600;">
+                                                <span t-out="line['residual']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="border-top: 1px solid #d1d5db; font-weight: bold;">
+                                        <td colspan="5" style="text-align: right;">Subtotal sin OV:</td>
+                                        <td style="text-align: right;">
+                                            <span t-out="cgroup['without_so_subtotal']"
+                                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- BLOQUE DE CUADRE 2: Pagos / Anticipos sin conciliar -->
+                    <t t-if="cgroup['unapplied_lines']">
+                        <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
+                            <div style="background-color: #ecfdf5; padding: 6px 10px; font-weight: 600; border-left: 4px solid #059669; margin-bottom: 8px;">
+                                Pagos / Anticipos a favor sin conciliar
+                            </div>
+                            <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
+                                <tbody>
+                                    <t t-foreach="cgroup['unapplied_lines']" t-as="line">
+                                        <tr>
+                                            <td><strong t-out="line['move_name']"/></td>
+                                            <td><span t-out="line['date']" t-options='{"widget": "date"}'/></td>
+                                            <td><span t-out="line['ref']"/></td>
+                                            <td style="text-align: right; font-weight: 600; color: #059669;">
+                                                <span t-out="line['residual']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="border-top: 1px solid #d1d5db; font-weight: bold;">
+                                        <td colspan="3" style="text-align: right;">Subtotal pagos sin aplicar:</td>
+                                        <td style="text-align: right; color: #059669;">
+                                            <span t-out="cgroup['unapplied_subtotal']"
+                                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- RESUMEN FINAL POR MONEDA -->
+                    <div style="border: 1px solid #1f2937; border-top: 2px solid #1f2937; background-color: #f9fafb; padding: 10px 14px; text-align: right;">
+                        <span style="margin-right: 18px; color: #dc2626;">
+                            <strong>Total Vencido (<t t-out="cgroup['currency'].name"/>): </strong>
+                            <span t-out="cgroup['total_overdue']"
+                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                        </span>
+                        <span style="margin-right: 18px; color: #374151;">
+                            <strong>Por Vencer (<t t-out="cgroup['currency'].name"/>): </strong>
+                            <span t-out="cgroup['total_not_due']"
+                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                        </span>
+                        <span style="font-size: 14px; color: #111827;">
+                            <strong>SALDO TOTAL (<t t-out="cgroup['currency'].name"/>): </strong>
+                            <strong t-out="cgroup['total_residual']"
+                                    t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                        </span>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </template>
+
+    <!-- Herencia del PDF oficial de Seguimiento (account_followup) -->
+    <template id="template_followup_report_inherit_so"
+              inherit_id="account_followup.report_followup_print_all">
+        <xpath expr="//table[contains(@class, 'o_account_reports_table') or contains(@class, 'table')]" position="replace">
+            <t t-set="currency_groups" t-value="partner._get_followup_grouped_by_currency_and_so()"/>
+            <t t-call="account_followup_sale_order.followup_grouped_screen_table"/>
+        </xpath>
+    </template>
+</odoo>

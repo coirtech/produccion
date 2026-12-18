@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="followup_so_filter_wizard_view_form" model="ir.ui.view">
+        <field name="name">followup.so.filter.wizard.form</field>
+        <field name="model">followup.so.filter.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Filtrar Estado de Cuenta">
+                <group>
+                    <field name="partner_id" invisible="1"/>
+                    <field name="available_so_ids" invisible="1"/>
+                    <field name="sale_order_id" options="{'no_create': True}"/>
+                    <field name="client_order_ref" placeholder="Ej. PO-9988"/>
+                </group>
+                <footer>
+                    <button name="action_apply_filter" string="Aplicar filtro" type="object" class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_open_followup_so_filter_wizard" model="ir.actions.act_window">
+        <field name="name">Filtrar por OV / OC</field>
+        <field name="res_model">followup.so.filter.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_partner_id': active_id}</field>
+    </record>
+</odoo>
