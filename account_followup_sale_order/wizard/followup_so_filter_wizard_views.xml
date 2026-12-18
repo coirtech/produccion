@@ -7,13 +7,29 @@
             <form string="Filtrar Estado de Cuenta">
                 <group>
                     <field name="partner_id" invisible="1"/>
+                    <field name="order_mode" invisible="1"/>
                     <field name="available_so_ids" invisible="1"/>
+                    <field name="available_po_ids" invisible="1"/>
+
                     <field name="sale_order_ids"
                            widget="many2many_tags"
                            options="{'no_create': True}"
-                           placeholder="Selecciona una o varias OV (ej. S01908, S02525)"/>
+                           placeholder="Selecciona una o varias OV (ej. S01908, S02525)"
+                           invisible="order_mode != 'sale'"/>
                     <field name="client_order_ref"
-                           placeholder="Ej. S02525 o PO-9988"/>
+                           placeholder="Ej. S02525 o PO-9988"
+                           invisible="order_mode != 'sale'"/>
+
+                    <field name="purchase_order_ids"
+                           widget="many2many_tags"
+                           options="{'no_create': True}"
+                           placeholder="Selecciona una o varias OC (ej. P00120, P00145)"
+                           invisible="order_mode != 'purchase'"/>
+                    <field name="vendor_ref"
+                           placeholder="Ej. P00120 o FAC-889"
+                           invisible="order_mode != 'purchase'"/>
+
+                    <field name="show_orders_in_pdf" widget="boolean_toggle"/>
                 </group>
                 <footer>
                     <button name="action_apply_filter" string="Aplicar filtro" type="object" class="btn-primary"/>
@@ -28,6 +44,14 @@
         <field name="res_model">followup.so.filter.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
-        <field name="context">{'default_partner_id': active_id}</field>
+        <field name="context">{'default_partner_id': active_id, 'default_order_mode': 'sale'}</field>
+    </record>
+
+    <record id="action_open_followup_po_filter_wizard" model="ir.actions.act_window">
+        <field name="name">Filtrar por Orden de Compra</field>
+        <field name="res_model">followup.so.filter.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_partner_id': active_id, 'default_order_mode': 'purchase'}</field>
     </record>
 </odoo>

@@ -11,11 +11,15 @@ def _get_env(args):
 
 
 def setup_sale_order_report_filter_and_backfill(env):
-    # 1. Activar filtro en reportes de contactos / estado de cuenta del cliente
+    # 1. Activar filtro en reportes de contactos / estado de cuenta cliente y proveedor / CxC y CxP
     AccountReport = env["account.report"].sudo()
-    partner_reports = AccountReport.search([("filter_partner", "=", True)])
-    if partner_reports:
-        partner_reports.write({"filter_sale_order": True})
+    target_reports = AccountReport.search([
+        "|",
+        ("filter_partner", "=", True),
+        ("filter_account_type", "!=", False),
+    ])
+    if target_reports:
+        target_reports.write({"filter_sale_order": True})
 
     # 2. Exponer casilla filter_sale_order en la configuración de account.report
     IrUiView = env["ir.ui.view"].sudo()
@@ -45,13 +49,12 @@ def setup_sale_order_report_filter_and_backfill(env):
         except Exception as exc:
             _logger.warning("account_followup_sale_order: Vista config account.report omitida (%s)", exc)
 
-    # 3. Recalcular OV y OC (incluyendo respaldo por invoice_origin/ref) en apuntes por cobrar existentes
+    # 3. Recalcular OV y OC en apuntes por cobrar y por pagar existentes
     amls = env["account.move.line"].sudo().search([
-        ("account_id.account_type", "=", "asset_receivable"),
-        ("followup_sale_order_id", "=", False),
+        ("account_id.account_type", "in", ("asset_receivable", "liability_payable")),
         "|",
-        ("move_id.invoice_origin", "!=", False),
-        ("move_id.ref", "!=", False),
+        ("followup_sale_order_id", "=", False),
+        ("followup_purchase_order_id", "=", False),
     ])
     if amls:
         amls._compute_followup_sale_info()

@@ -13,38 +13,51 @@
                         icon="fa-list-alt"
                         groups="account.group_account_invoice">
                     <div class="o_stat_info">
-                        <span class="o_stat_text">Estado Cuenta</span>
-                        <span class="o_stat_text">por OV / OC</span>
+                        <span class="o_stat_text">Edo. Cuenta</span>
+                        <span class="o_stat_text">Cliente (OV)</span>
+                    </div>
+                </button>
+                <button name="action_open_po_grouped_statement"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-shopping-bag"
+                        groups="account.group_account_invoice">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Edo. Cuenta</span>
+                        <span class="o_stat_text">Proveedor (OC)</span>
                     </div>
                 </button>
             </xpath>
 
             <xpath expr="//notebook" position="inside">
-                <page string="Estado de Cuenta por OV"
+                <!-- PESTAÑA 1: CLIENTES (ÓRDENES DE VENTA) -->
+                <page string="Estado de Cuenta Cliente (OV)"
                       name="followup_by_sale_order_page"
                       groups="account.group_account_invoice">
                     <field name="followup_available_so_ids" invisible="1"/>
-                    <group string="Filtros por Orden de Venta / Orden de Compra">
+                    <group string="Filtros por Orden de Venta y Opciones de PDF">
                         <group>
                             <field name="followup_filter_so_ids"
                                    widget="many2many_tags"
                                    options="{'no_create': True}"
-                                   placeholder="Selecciona una o varias OV abiertas (ej. S02525)"/>
+                                   placeholder="Selecciona una o varias OV (ej. S02525)"/>
+                            <field name="followup_filter_po_ref"
+                                   placeholder="Escribir folio OV u OC Cliente (ej. S02525, PO-9988)..."/>
                         </group>
                         <group>
-                            <field name="followup_filter_po_ref"
-                                   placeholder="Escribir folio OV u OC (ej. S02525, PO-9988)..."/>
+                            <field name="followup_show_orders_in_pdf" widget="boolean_toggle"/>
+                            <field name="followup_include_reconciled" widget="boolean_toggle"/>
                         </group>
                     </group>
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <button name="%(action_open_followup_so_filter_wizard)d"
                                 type="action"
-                                string="Selector rápido de OV abiertas"
+                                string="Selector rápido de OV"
                                 icon="fa-filter"
                                 class="btn-secondary btn-sm"/>
                         <button name="action_print_so_grouped_statement_pdf"
                                 type="object"
-                                string="Imprimir PDF por OV"
+                                string="Imprimir PDF Cliente"
                                 icon="fa-print"
                                 class="btn-primary btn-sm"/>
                         <button name="action_clear_followup_so_filters"
@@ -56,16 +69,57 @@
                     </div>
                     <field name="followup_grouped_html" readonly="1"/>
                 </page>
+
+                <!-- PESTAÑA 2: PROVEEDORES (ÓRDENES DE COMPRA) -->
+                <page string="Estado de Cuenta Proveedor (OC)"
+                      name="followup_by_purchase_order_page"
+                      groups="account.group_account_invoice">
+                    <field name="followup_available_po_ids" invisible="1"/>
+                    <group string="Filtros por Orden de Compra y Opciones de PDF">
+                        <group>
+                            <field name="followup_filter_po_ids"
+                                   widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   placeholder="Selecciona una o varias OC (ej. P00120)"/>
+                            <field name="followup_filter_vendor_ref"
+                                   placeholder="Escribir folio OC o Ref. Proveedor..."/>
+                        </group>
+                        <group>
+                            <field name="followup_show_orders_in_pdf" widget="boolean_toggle"/>
+                            <field name="followup_include_reconciled" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button name="%(action_open_followup_po_filter_wizard)d"
+                                type="action"
+                                string="Selector rápido de OC"
+                                icon="fa-filter"
+                                class="btn-secondary btn-sm"/>
+                        <button name="action_print_po_grouped_statement_pdf"
+                                type="object"
+                                string="Imprimir PDF Proveedor"
+                                icon="fa-print"
+                                class="btn-primary btn-sm"/>
+                        <button name="action_clear_followup_po_filters"
+                                type="object"
+                                string="Limpiar filtros"
+                                icon="fa-times"
+                                class="btn-link btn-sm"
+                                invisible="not followup_filter_po_ids and not followup_filter_vendor_ref"/>
+                    </div>
+                    <field name="followup_po_grouped_html" readonly="1"/>
+                </page>
             </xpath>
         </field>
     </record>
 
+    <!-- VISTA DEDICADA CLIENTE (OV) -->
     <record id="res_partner_so_statement_form_view" model="ir.ui.view">
         <field name="name">res.partner.so.statement.form</field>
         <field name="model">res.partner</field>
         <field name="priority" eval="999"/>
         <field name="arch" type="xml">
-            <form string="Estado de Cuenta por Orden de Venta" create="0" delete="0">
+            <form string="Estado de Cuenta Cliente por Orden de Venta" create="0" delete="0">
                 <header>
                     <button name="action_print_so_grouped_statement_pdf"
                             type="object"
@@ -74,7 +128,7 @@
                             class="btn-primary"/>
                     <button name="%(action_open_followup_so_filter_wizard)d"
                             type="action"
-                            string="Filtrar OV con saldo abierto"
+                            string="Filtrar Órdenes de Venta"
                             icon="fa-filter"
                             class="btn-secondary"/>
                     <button name="action_clear_followup_so_filters"
@@ -90,19 +144,72 @@
                             <field name="name" readonly="1"/>
                         </h1>
                     </div>
-                    <group string="Filtros activos">
+                    <group string="Filtros activos y opciones de PDF">
                         <group>
                             <field name="followup_filter_so_ids"
                                    widget="many2many_tags"
                                    options="{'no_create': True}"
-                                   placeholder="Selecciona una o varias OV abiertas..."/>
+                                   placeholder="Selecciona una o varias OV..."/>
+                            <field name="followup_filter_po_ref"
+                                   placeholder="Escribir folio OV u OC Cliente..."/>
                         </group>
                         <group>
-                            <field name="followup_filter_po_ref"
-                                   placeholder="Escribir folio OV u OC..."/>
+                            <field name="followup_show_orders_in_pdf" widget="boolean_toggle"/>
+                            <field name="followup_include_reconciled" widget="boolean_toggle"/>
                         </group>
                     </group>
                     <field name="followup_grouped_html" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- VISTA DEDICADA PROVEEDOR (OC) -->
+    <record id="res_partner_po_statement_form_view" model="ir.ui.view">
+        <field name="name">res.partner.po.statement.form</field>
+        <field name="model">res.partner</field>
+        <field name="priority" eval="999"/>
+        <field name="arch" type="xml">
+            <form string="Estado de Cuenta Proveedor por Orden de Compra" create="0" delete="0">
+                <header>
+                    <button name="action_print_po_grouped_statement_pdf"
+                            type="object"
+                            string="Imprimir PDF"
+                            icon="fa-print"
+                            class="btn-primary"/>
+                    <button name="%(action_open_followup_po_filter_wizard)d"
+                            type="action"
+                            string="Filtrar Órdenes de Compra"
+                            icon="fa-filter"
+                            class="btn-secondary"/>
+                    <button name="action_clear_followup_po_filters"
+                            type="object"
+                            string="Limpiar filtros"
+                            class="btn-secondary"
+                            invisible="not followup_filter_po_ids and not followup_filter_vendor_ref"/>
+                </header>
+                <sheet>
+                    <field name="followup_available_po_ids" invisible="1"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group string="Filtros activos y opciones de PDF">
+                        <group>
+                            <field name="followup_filter_po_ids"
+                                   widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   placeholder="Selecciona una o varias OC..."/>
+                            <field name="followup_filter_vendor_ref"
+                                   placeholder="Escribir folio OC o Ref. Proveedor..."/>
+                        </group>
+                        <group>
+                            <field name="followup_show_orders_in_pdf" widget="boolean_toggle"/>
+                            <field name="followup_include_reconciled" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                    <field name="followup_po_grouped_html" readonly="1"/>
                 </sheet>
             </form>
         </field>

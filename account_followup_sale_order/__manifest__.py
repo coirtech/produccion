@@ -1,12 +1,13 @@
 {
-    "name": "Seguimiento y Estado de Cuenta por Orden de Venta y OC (v5)",
-    "version": "19.0.1.0.5",
+    "name": "Seguimiento y Estado de Cuenta por OV y OC - Clientes y Proveedores (v6)",
+    "version": "19.0.1.0.6",
     "category": "Accounting/Accounting",
-    "summary": "Filtra el Estado de cuenta del cliente por una o varias OV/OC en la barra superior y agrupa saldos por OV.",
+    "summary": "Filtra y divide Estados de Cuenta de Clientes (OV) y Proveedores (OC), incluye pagos por orden e interruptor para ocultar órdenes en PDF.",
     "author": "Custom Development",
     "license": "OEEL-1",
     "depends": [
         "sale_management",
+        "purchase",
         "account",
         "account_reports",
         "account_followup",
@@ -14,6 +15,7 @@
     "data": [
         "security/ir.model.access.csv",
         "wizard/followup_so_filter_wizard_views.xml",
+        "views/account_payment_views.xml",
         "views/res_partner_followup_views.xml",
         "views/report_followup_templates.xml",
     ],

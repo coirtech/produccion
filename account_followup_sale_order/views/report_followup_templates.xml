@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Plantilla compartida para Clientes (OV) y Proveedores (OC) en pantalla y PDF -->
     <template id="followup_grouped_screen_table">
+        <t t-set="is_purchase" t-value="order_mode == 'purchase'"/>
+        <t t-set="is_hidden_orders" t-value="bool(hide_orders)"/>
+        <t t-set="order_label" t-value="'Orden de Compra' if is_purchase else 'Orden de Venta'"/>
+        <t t-set="ext_ref_label" t-value="'Ref. Proveedor' if is_purchase else 'OC Cliente'"/>
+        <t t-set="active_order_names"
+           t-value="partner._get_active_filter_po_names_str() if is_purchase else partner._get_active_filter_so_names_str()"/>
+        <t t-set="active_ref_filter"
+           t-value="partner.followup_filter_vendor_ref if is_purchase else partner.followup_filter_po_ref"/>
+
         <div class="o_followup_so_statement">
             <t t-if="not currency_groups">
                 <div class="alert alert-info mb-0" role="status">
-                    No hay saldos pendientes que coincidan con los filtros actuales.
+                    No hay movimientos que coincidan con los filtros actuales.
                 </div>
             </t>
-
-            <t t-set="active_so_names" t-value="partner._get_active_filter_so_names_str()"/>
 
             <t t-foreach="currency_groups" t-as="cgroup">
                 <div class="mb-4" style="page-break-inside: avoid;">
@@ -16,34 +24,37 @@
                     <div style="background-color: #1f2937; color: #ffffff; padding: 8px 12px; font-weight: bold; font-size: 14px; border-radius: 4px 4px 0 0;">
                         <span>ESTADO DE CUENTA EN </span>
                         <span t-out="cgroup['currency'].name"/>
-                        <t t-if="active_so_names">
-                            <span> | Filtro OV: </span>
-                            <span t-out="active_so_names"/>
+                        <t t-if="not is_hidden_orders and active_order_names">
+                            <span> | Filtro Orden: </span>
+                            <span t-out="active_order_names"/>
                         </t>
-                        <t t-if="partner.followup_filter_po_ref">
-                            <span> | Filtro Folio/OC: </span>
-                            <span t-out="partner.followup_filter_po_ref"/>
+                        <t t-if="not is_hidden_orders and active_ref_filter">
+                            <span> | Filtro Ref: </span>
+                            <span t-out="active_ref_filter"/>
                         </t>
                     </div>
 
-                    <!-- NIVEL 2: Bloques por Orden de Venta -->
+                    <!-- NIVEL 2: Bloques divididos por Orden (OV para cliente / OC para proveedor) -->
                     <t t-foreach="cgroup['so_blocks']" t-as="so_block">
                         <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
-                            <div style="background-color: #f3f4f6; padding: 6px 10px; font-weight: 600; border-left: 4px solid #2563eb; margin-bottom: 8px;">
-                                <span>Orden de Venta: </span>
-                                <span t-out="so_block['so_name']"/>
-                                <t t-if="so_block['so_date']">
-                                    <span> | Fecha OV: </span>
-                                    <span t-out="so_block['so_date']" t-options='{"widget": "date"}'/>
-                                </t>
-                                <span> | OC Cliente: </span>
-                                <span t-out="so_block['client_order_ref']"/>
-                                <span style="float: right;">
-                                    Total OV:
-                                    <span t-out="so_block['so_amount_total']"
-                                          t-options='{"widget": "monetary", "display_currency": so_block["so_currency"]}'/>
-                                </span>
-                            </div>
+                            <!-- Cabecera de la Orden: solo se imprime en PDF si el interruptor 'Mostrar órdenes en PDF' está activado -->
+                            <t t-if="not is_hidden_orders">
+                                <div style="background-color: #f3f4f6; padding: 6px 10px; font-weight: 600; border-left: 4px solid #2563eb; margin-bottom: 8px;">
+                                    <span t-out="order_label"/><span>: </span>
+                                    <span t-out="so_block['so_name']"/>
+                                    <t t-if="so_block['so_date']">
+                                        <span> | Fecha: </span>
+                                        <span t-out="so_block['so_date']" t-options='{"widget": "date"}'/>
+                                    </t>
+                                    <span> | <t t-out="ext_ref_label"/>: </span>
+                                    <span t-out="so_block['client_order_ref']"/>
+                                    <span style="float: right;">
+                                        Total Orden:
+                                        <span t-out="so_block['so_amount_total']"
+                                              t-options='{"widget": "monetary", "display_currency": so_block["so_currency"]}'/>
+                                    </span>
+                                </div>
+                            </t>
 
                             <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
                                 <thead>
@@ -51,7 +62,9 @@
                                         <th style="text-align: left;">Documento</th>
                                         <th style="text-align: left;">Fecha</th>
                                         <th style="text-align: left;">Vencimiento</th>
-                                        <th style="text-align: left;">Referencia / OC</th>
+                                        <t t-if="not is_hidden_orders">
+                                            <th style="text-align: left;">Referencia / Orden</th>
+                                        </t>
                                         <th style="text-align: right;">Importe Original</th>
                                         <th style="text-align: right;">Saldo Pendiente</th>
                                     </tr>
@@ -70,9 +83,77 @@
                                                       t-options='{"widget": "date"}'
                                                       t-att-style="'color: #dc2626; font-weight: 600;' if line['is_overdue'] else ''"/>
                                             </td>
-                                            <td>
-                                                <span t-out="line['ref']"/>
+                                            <t t-if="not is_hidden_orders">
+                                                <td>
+                                                    <span t-out="line['ref']"/>
+                                                </td>
+                                            </t>
+                                            <td style="text-align: right;">
+                                                <span t-out="line['original_amount']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
                                             </td>
+                                            <td style="text-align: right; font-weight: 600;">
+                                                <span t-out="line['residual']"
+                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                            </td>
+                                        </tr>
+                                        <!-- Pagos aplicados a la factura -->
+                                        <t t-foreach="line['applied_partials']" t-as="partial">
+                                            <tr style="color: #6b7280; font-size: 11.5px; background-color: #fafafa;">
+                                                <td style="padding-left: 20px;">
+                                                    ↳ Pago aplicado: <span t-out="partial['move_name']"/>
+                                                </td>
+                                                <td>
+                                                    <span t-out="partial['date']" t-options='{"widget": "date"}'/>
+                                                </td>
+                                                <td/>
+                                                <t t-if="not is_hidden_orders">
+                                                    <td>
+                                                        <span t-out="partial['ref']"/>
+                                                    </td>
+                                                </t>
+                                                <td style="text-align: right; color: #059669;">
+                                                    -<span t-out="partial['amount']"
+                                                           t-options='{"widget": "monetary", "display_currency": partial["currency"]}'/>
+                                                </td>
+                                                <td/>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="border-top: 1px solid #d1d5db; font-weight: bold; background-color: #f9fafb;">
+                                        <td t-att-colspan="4 if is_hidden_orders else 5" style="text-align: right;">
+                                            <t t-if="is_hidden_orders">Subtotal pendiente:</t>
+                                            <t t-else="">Subtotal pendiente <span t-out="so_block['so_name']"/>:</t>
+                                        </td>
+                                        <td style="text-align: right;">
+                                            <span t-out="so_block['subtotal']"
+                                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- BLOQUE DE CUADRE 1: Documentos sin Orden -->
+                    <t t-if="cgroup['without_so_lines']">
+                        <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
+                            <div style="background-color: #fef3c7; padding: 6px 10px; font-weight: 600; border-left: 4px solid #d97706; margin-bottom: 8px;">
+                                <t t-if="is_hidden_orders">Otros documentos / Facturas directas</t>
+                                <t t-else="">Documentos sin <t t-out="order_label"/> (Facturas directas / Saldos iniciales)</t>
+                            </div>
+                            <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
+                                <tbody>
+                                    <t t-foreach="cgroup['without_so_lines']" t-as="line">
+                                        <tr>
+                                            <td><strong t-out="line['move_name']"/></td>
+                                            <td><span t-out="line['date']" t-options='{"widget": "date"}'/></td>
+                                            <td><span t-out="line['date_maturity']" t-options='{"widget": "date"}'/></td>
+                                            <t t-if="not is_hidden_orders">
+                                                <td><span t-out="line['ref']"/></td>
+                                            </t>
                                             <td style="text-align: right;">
                                                 <span t-out="line['original_amount']"
                                                       t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
@@ -85,16 +166,14 @@
                                         <t t-foreach="line['applied_partials']" t-as="partial">
                                             <tr style="color: #6b7280; font-size: 11.5px; background-color: #fafafa;">
                                                 <td style="padding-left: 20px;">
-                                                    ↳ Pago/Aplicación: <span t-out="partial['move_name']"/>
+                                                    ↳ Pago aplicado: <span t-out="partial['move_name']"/>
                                                 </td>
-                                                <td>
-                                                    <span t-out="partial['date']" t-options='{"widget": "date"}'/>
-                                                </td>
+                                                <td><span t-out="partial['date']" t-options='{"widget": "date"}'/></td>
                                                 <td/>
-                                                <td>
-                                                    <span t-out="partial['ref']"/>
-                                                </td>
-                                                <td style="text-align: right;">
+                                                <t t-if="not is_hidden_orders">
+                                                    <td><span t-out="partial['ref']"/></td>
+                                                </t>
+                                                <td style="text-align: right; color: #059669;">
                                                     -<span t-out="partial['amount']"
                                                            t-options='{"widget": "monetary", "display_currency": partial["currency"]}'/>
                                                 </td>
@@ -104,48 +183,8 @@
                                     </t>
                                 </tbody>
                                 <tfoot>
-                                    <tr style="border-top: 1px solid #d1d5db; font-weight: bold; background-color: #f9fafb;">
-                                        <td colspan="5" style="text-align: right;">
-                                            Subtotal pendiente <span t-out="so_block['so_name']"/>:
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <span t-out="so_block['subtotal']"
-                                                  t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </t>
-
-                    <!-- BLOQUE DE CUADRE 1: Documentos sin Orden de Venta -->
-                    <t t-if="cgroup['without_so_lines']">
-                        <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
-                            <div style="background-color: #fef3c7; padding: 6px 10px; font-weight: 600; border-left: 4px solid #d97706; margin-bottom: 8px;">
-                                Documentos sin Orden de Venta (Facturas manuales / Saldos iniciales)
-                            </div>
-                            <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
-                                <tbody>
-                                    <t t-foreach="cgroup['without_so_lines']" t-as="line">
-                                        <tr>
-                                            <td><strong t-out="line['move_name']"/></td>
-                                            <td><span t-out="line['date']" t-options='{"widget": "date"}'/></td>
-                                            <td><span t-out="line['date_maturity']" t-options='{"widget": "date"}'/></td>
-                                            <td><span t-out="line['ref']"/></td>
-                                            <td style="text-align: right;">
-                                                <span t-out="line['original_amount']"
-                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
-                                            </td>
-                                            <td style="text-align: right; font-weight: 600;">
-                                                <span t-out="line['residual']"
-                                                      t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                                <tfoot>
                                     <tr style="border-top: 1px solid #d1d5db; font-weight: bold;">
-                                        <td colspan="5" style="text-align: right;">Subtotal sin OV:</td>
+                                        <td t-att-colspan="4 if is_hidden_orders else 5" style="text-align: right;">Subtotal:</td>
                                         <td style="text-align: right;">
                                             <span t-out="cgroup['without_so_subtotal']"
                                                   t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
@@ -160,7 +199,7 @@
                     <t t-if="cgroup['unapplied_lines']">
                         <div style="border: 1px solid #d1d5db; border-top: none; padding: 10px 12px;">
                             <div style="background-color: #ecfdf5; padding: 6px 10px; font-weight: 600; border-left: 4px solid #059669; margin-bottom: 8px;">
-                                Pagos / Anticipos a favor sin conciliar
+                                Pagos / Anticipos sin aplicar
                             </div>
                             <table class="table table-sm mb-1" style="width: 100%; font-size: 12.5px;">
                                 <tbody>
@@ -168,7 +207,9 @@
                                         <tr>
                                             <td><strong t-out="line['move_name']"/></td>
                                             <td><span t-out="line['date']" t-options='{"widget": "date"}'/></td>
-                                            <td><span t-out="line['ref']"/></td>
+                                            <t t-if="not is_hidden_orders">
+                                                <td><span t-out="line['ref']"/></td>
+                                            </t>
                                             <td style="text-align: right; font-weight: 600; color: #059669;">
                                                 <span t-out="line['residual']"
                                                       t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
@@ -178,7 +219,7 @@
                                 </tbody>
                                 <tfoot>
                                     <tr style="border-top: 1px solid #d1d5db; font-weight: bold;">
-                                        <td colspan="3" style="text-align: right;">Subtotal pagos sin aplicar:</td>
+                                        <td t-att-colspan="2 if is_hidden_orders else 3" style="text-align: right;">Subtotal pagos sin aplicar:</td>
                                         <td style="text-align: right; color: #059669;">
                                             <span t-out="cgroup['unapplied_subtotal']"
                                                   t-options='{"widget": "monetary", "display_currency": cgroup["currency"]}'/>
@@ -212,14 +253,19 @@
         </div>
     </template>
 
-    <!-- Reporte PDF dedicado -->
+    <!-- Reporte PDF dedicado: CLIENTES -->
     <template id="report_partner_so_statement_document">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="partner">
                 <t t-call="web.external_layout">
+                    <t t-set="hide_orders" t-value="not partner.followup_show_orders_in_pdf"/>
+                    <t t-set="order_mode" t-value="'sale'"/>
                     <div class="page">
                         <div class="mb-4">
-                            <h3 class="mb-1">Estado de Cuenta por Orden de Venta</h3>
+                            <h3 class="mb-1">
+                                <t t-if="hide_orders">Estado de Cuenta de Cliente</t>
+                                <t t-else="">Estado de Cuenta de Cliente por Orden de Venta</t>
+                            </h3>
                             <div>
                                 <strong>Cliente: </strong><span t-out="partner.display_name"/>
                                 <t t-if="partner.vat">
@@ -231,7 +277,41 @@
                                 <span t-out="partner._get_statement_today_str()"/>
                             </div>
                         </div>
-                        <t t-set="currency_groups" t-value="partner._get_followup_grouped_by_currency_and_so()"/>
+                        <t t-set="currency_groups"
+                           t-value="partner._get_followup_grouped_by_currency_and_order({'hide_orders': hide_orders}, mode='sale')"/>
+                        <t t-call="account_followup_sale_order.followup_grouped_screen_table"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Reporte PDF dedicado: PROVEEDORES -->
+    <template id="report_partner_po_statement_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="partner">
+                <t t-call="web.external_layout">
+                    <t t-set="hide_orders" t-value="not partner.followup_show_orders_in_pdf"/>
+                    <t t-set="order_mode" t-value="'purchase'"/>
+                    <div class="page">
+                        <div class="mb-4">
+                            <h3 class="mb-1">
+                                <t t-if="hide_orders">Estado de Cuenta de Proveedor</t>
+                                <t t-else="">Estado de Cuenta de Proveedor por Orden de Compra</t>
+                            </h3>
+                            <div>
+                                <strong>Proveedor: </strong><span t-out="partner.display_name"/>
+                                <t t-if="partner.vat">
+                                    <span> | <strong>RFC/NIF: </strong><span t-out="partner.vat"/></span>
+                                </t>
+                            </div>
+                            <div>
+                                <strong>Fecha de corte: </strong>
+                                <span t-out="partner._get_statement_today_str()"/>
+                            </div>
+                        </div>
+                        <t t-set="currency_groups"
+                           t-value="partner._get_followup_grouped_by_currency_and_order({'hide_orders': hide_orders}, mode='purchase')"/>
                         <t t-call="account_followup_sale_order.followup_grouped_screen_table"/>
                     </div>
                 </t>
@@ -240,12 +320,23 @@
     </template>
 
     <record id="action_report_partner_so_statement" model="ir.actions.report">
-        <field name="name">Estado de Cuenta por OV</field>
+        <field name="name">Estado de Cuenta Cliente (OV)</field>
         <field name="model">res.partner</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">account_followup_sale_order.report_partner_so_statement_document</field>
         <field name="report_file">account_followup_sale_order.report_partner_so_statement_document</field>
-        <field name="print_report_name">'Estado_Cuenta_OV_%s' % (object.name or 'Cliente')</field>
+        <field name="print_report_name">'Estado_Cuenta_Cliente_%s' % (object.name or 'Cliente')</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_partner_po_statement" model="ir.actions.report">
+        <field name="name">Estado de Cuenta Proveedor (OC)</field>
+        <field name="model">res.partner</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">account_followup_sale_order.report_partner_po_statement_document</field>
+        <field name="report_file">account_followup_sale_order.report_partner_po_statement_document</field>
+        <field name="print_report_name">'Estado_Cuenta_Proveedor_%s' % (object.name or 'Proveedor')</field>
         <field name="binding_model_id" ref="base.model_res_partner"/>
         <field name="binding_type">report</field>
     </record>

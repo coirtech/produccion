@@ -4,46 +4,86 @@
     <t t-name="account_followup_sale_order.SaleOrderFilterDropdown">
         <Dropdown>
             <button class="btn btn-secondary"
-                    t-att-class="{ 'active': (controller.options.sale_order_ids and controller.options.sale_order_ids.length) or controller.options.so_po_search }">
+                    t-att-class="{ 'active': hasActiveOrderFilters() }">
                 <i class="fa fa-shopping-cart me-1"/>
                 <t t-out="getSaleOrderFilterSummary()"/>
             </button>
 
             <t t-set-slot="content">
-                <div class="p-3" style="min-width: 340px;" t-on-click.stop="">
-                    <div class="fw-bold mb-2">Seleccionar una o varias Órdenes de Venta</div>
-                    <div class="mb-3">
-                        <MultiRecordSelector t-props="getSaleOrderSelectorProps()"/>
-                    </div>
+                <div class="p-3" style="min-width: 360px;" t-on-click.stop="">
+                    <!-- Selector Clientes: Órdenes de Venta -->
+                    <t t-if="controller.options.order_filter_mode !== 'purchase'">
+                        <div class="fw-bold mb-1">Órdenes de Venta (Clientes)</div>
+                        <div class="mb-3">
+                            <MultiRecordSelector t-props="getSaleOrderSelectorProps()"/>
+                        </div>
+                    </t>
 
-                    <div class="form-check form-switch mb-3">
+                    <!-- Selector Proveedores: Órdenes de Compra -->
+                    <t t-if="controller.options.order_filter_mode !== 'sale'">
+                        <div class="fw-bold mb-1">Órdenes de Compra (Proveedores)</div>
+                        <div class="mb-3">
+                            <MultiRecordSelector t-props="getPurchaseOrderSelectorProps()"/>
+                        </div>
+                    </t>
+
+                    <div class="form-check form-switch mb-2">
                         <input class="form-check-input"
                                type="checkbox"
                                id="toggle_only_open_so"
                                t-att-checked="controller.options.only_open_sale_orders"
                                t-on-change="toggleOnlyOpenSaleOrders"/>
                         <label class="form-check-label small" for="toggle_only_open_so">
-                            Mostrar en la lista solo OV con saldo pendiente
+                            Mostrar en la lista solo órdenes con saldo pendiente
                         </label>
                     </div>
 
-                    <div class="fw-bold mb-1">Búsqueda rápida por folio OV u OC</div>
+                    <!-- Interruptor para ocultar o mostrar las órdenes en el PDF -->
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="toggle_show_orders_in_pdf"
+                               t-att-checked="controller.options.show_orders_in_pdf"
+                               t-on-change="toggleShowOrdersInPdf"/>
+                        <label class="form-check-label small" for="toggle_show_orders_in_pdf">
+                            Mostrar órdenes en PDF
+                        </label>
+                    </div>
+
+                    <div class="fw-bold mb-1">Búsqueda rápida por folio OV, OC o Ref.</div>
                     <div class="text-muted small mb-1">
-                        Ej. S02525 o S01908, S02525 o PO-9988 (Enter para aplicar)
+                        Ej. S02525, P00120 o PO-9988 (Enter para aplicar)
                     </div>
                     <input type="text"
                            class="form-control form-control-sm mb-2"
-                           placeholder="Escribir folio OV u OC..."
+                           placeholder="Escribir folio OV, OC o referencia..."
                            t-att-value="controller.options.so_po_search or ''"
                            t-on-keydown="onSoPoSearchKeydown"
                            t-on-change="onSoPoSearchChange"/>
 
+                    <!-- Acceso directo a vista dividida por orden si hay 1 contacto seleccionado -->
+                    <div class="border-top pt-2 mt-2 d-flex flex-wrap gap-1"
+                         t-if="controller.options.partner_ids and controller.options.partner_ids.length === 1">
+                        <button type="button"
+                                class="btn btn-outline-primary btn-sm"
+                                t-if="controller.options.order_filter_mode !== 'purchase'"
+                                t-on-click="() => this.openDividedPartnerStatement('sale')">
+                            <i class="fa fa-list-alt me-1"/>Vista dividida por OV
+                        </button>
+                        <button type="button"
+                                class="btn btn-outline-primary btn-sm"
+                                t-if="controller.options.order_filter_mode !== 'sale'"
+                                t-on-click="() => this.openDividedPartnerStatement('purchase')">
+                            <i class="fa fa-shopping-bag me-1"/>Vista dividida por OC
+                        </button>
+                    </div>
+
                     <div class="d-flex justify-content-end mt-2"
-                         t-if="(controller.options.sale_order_ids and controller.options.sale_order_ids.length) or controller.options.so_po_search">
+                         t-if="hasActiveOrderFilters()">
                         <button type="button"
                                 class="btn btn-link btn-sm text-danger p-0"
                                 t-on-click="clearSaleOrderFilters">
-                            <i class="fa fa-times me-1"/>Limpiar filtro OV/OC
+                            <i class="fa fa-times me-1"/>Limpiar filtro de órdenes
                         </button>
                     </div>
                 </div>

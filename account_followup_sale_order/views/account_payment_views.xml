@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_payment_form_inherit_followup_order" model="ir.ui.view">
+        <field name="name">account.payment.form.inherit.followup.order</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="priority" eval="95"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//field[@name='journal_id'])[1]" position="after">
+                <field name="partner_type" invisible="1"/>
+                <field name="followup_commercial_partner_id" invisible="1"/>
+                <field name="followup_sale_order_id"
+                       options="{'no_create': True}"
+                       domain="[('partner_id', 'child_of', followup_commercial_partner_id)]"
+                       invisible="partner_type != 'customer'"/>
+                <field name="followup_purchase_order_id"
+                       options="{'no_create': True}"
+                       domain="[('partner_id', 'child_of', followup_commercial_partner_id)]"
+                       invisible="partner_type != 'supplier'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
