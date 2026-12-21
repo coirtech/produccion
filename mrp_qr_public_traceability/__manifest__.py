@@ -1,6 +1,6 @@
 {
     'name': 'MRP QR Public Traceability',
-    'version': '19.0.1.3.8',
+    'version': '19.0.1.3.9',
     'category': 'Manufacturing/Manufacturing',
     'summary': 'QR con URL pública de trazabilidad, parámetros de calidad desplegables e impresión por fardos sin dividir inventario',
     'description': '''

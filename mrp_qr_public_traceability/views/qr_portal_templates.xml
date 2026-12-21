@@ -137,7 +137,6 @@
                                             <span>
                                                 <i class="fa fa-cogs me-2"/>
                                                 Órdenes de Trabajo y Personal Asignado
-                                                <span class="badge rounded-pill bg-secondary ms-1" t-out="len(mo['workorders'])"/>
                                             </span>
                                             <i class="fa fa-chevron-down qr-chevron"/>
                                         </summary>
@@ -177,7 +176,6 @@
                                             <span>
                                                 <i class="fa fa-check-circle me-2"/>
                                                 Parámetros de Calidad
-                                                <span class="badge rounded-pill bg-secondary ms-1" t-out="len(mo['quality_params'])"/>
                                             </span>
                                             <i class="fa fa-chevron-down qr-chevron"/>
                                         </summary>
@@ -207,7 +205,6 @@
                                             <span>
                                                 <i class="fa fa-cubes me-2"/>
                                                 Trazabilidad de Insumos y Lotes de Origen
-                                                <span class="badge rounded-pill bg-secondary ms-1" t-out="len(mo['components'])"/>
                                             </span>
                                             <i class="fa fa-chevron-down qr-chevron"/>
                                         </summary>
