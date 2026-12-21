@@ -18,6 +18,21 @@
                        placeholder="Automático desde Venta/Entrega o selecciona aquí..."
                        options="{'no_create': True}"/>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Calidad (QR)" name="qr_quality_page">
+                    <group string="Parámetros de Calidad para Certificado QR">
+                        <group>
+                            <field name="qr_quality_ph" placeholder="Ej. 5.8 - 6.2"/>
+                            <field name="qr_quality_ce" placeholder="Ej. 0.45 mS/cm"/>
+                            <field name="qr_quality_humidity" placeholder="Ej. 62%"/>
+                        </group>
+                        <group>
+                            <field name="qr_quality_granulometry" placeholder="Ej. Media / Estándar"/>
+                            <field name="qr_quality_moisture_retention" placeholder="Ej. 78%"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
         </field>
     </record>
 </odoo>

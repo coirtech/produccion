@@ -31,8 +31,53 @@
                 header#top, #wrapwrap &gt; header, #wrapwrap &gt; footer, .o_navbar_mobile, .navbar-brand.logo {
                     display: none !important;
                 }
+                details.qr-accordion-item {
+                    border: 1px solid #dee2e6;
+                    border-radius: 0.5rem;
+                    background-color: #ffffff;
+                    overflow: hidden;
+                }
+                details.qr-accordion-item + details.qr-accordion-item {
+                    margin-top: 0.75rem;
+                }
+                details.qr-accordion-item &gt; summary {
+                    list-style: none;
+                    cursor: pointer;
+                    padding: 0.85rem 1.1rem;
+                    background-color: #f8f9fa;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    font-weight: 600;
+                    color: #343a40;
+                    user-select: none;
+                    transition: background-color 0.15s ease;
+                }
+                details.qr-accordion-item &gt; summary::-webkit-details-marker {
+                    display: none;
+                }
+                details.qr-accordion-item &gt; summary:hover {
+                    background-color: #eef1f4;
+                }
+                details.qr-accordion-item[open] &gt; summary {
+                    border-bottom: 1px solid #dee2e6;
+                    background-color: #eef4ff;
+                    color: #0d6efd;
+                }
+                details.qr-accordion-item &gt; summary .qr-chevron {
+                    transition: transform 0.2s ease;
+                    color: #6c757d;
+                }
+                details.qr-accordion-item[open] &gt; summary .qr-chevron {
+                    transform: rotate(180deg);
+                    color: #0d6efd;
+                }
+                .qr-accordion-body {
+                    padding: 1rem 1.1rem;
+                    background-color: #ffffff;
+                }
             </style>
-            <div id="wrap" class="bg-light py-4">
+            <div id="wrap" class="bg-light py-4" style="min-height: 100vh;">
                 <div class="container" style="max-width: 850px;">
 
                     <div class="card border-0 shadow-sm mb-4">
@@ -85,63 +130,110 @@
                                     </div>
                                 </div>
 
-                                <div class="card-body p-4">
-                                    <h5 class="h6 fw-bold text-uppercase text-secondary mb-3">
-                                        <i class="fa fa-cogs me-1"/> Órdenes de Trabajo y Personal Asignado
-                                    </h5>
-                                    <t t-if="mo['workorders']">
-                                        <div class="table-responsive mb-4">
-                                            <table class="table table-sm table-bordered align-middle mb-0">
-                                                <thead class="table-light">
-                                                    <tr>
-                                                        <th>Operación (OT)</th>
-                                                        <th>Centro de Trabajo</th>
-                                                        <th>Empleado Encargado</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr t-foreach="mo['workorders']" t-as="wo">
-                                                        <td class="fw-semibold" t-out="wo['name']"/>
-                                                        <td t-out="wo['workcenter']"/>
-                                                        <td>
-                                                            <i class="fa fa-user me-1 text-primary"/>
-                                                            <span t-out="wo['employee']"/>
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
+                                <div class="card-body p-3 p-md-4">
+                                    <!-- Pestaña 1 (abierta por defecto, colapsable): Órdenes de Trabajo y Personal Asignado -->
+                                    <details open="open" class="qr-accordion-item">
+                                        <summary>
+                                            <span>
+                                                <i class="fa fa-cogs me-2"/>
+                                                Órdenes de Trabajo y Personal Asignado
+                                            </span>
+                                            <i class="fa fa-chevron-down qr-chevron"/>
+                                        </summary>
+                                        <div class="qr-accordion-body">
+                                            <t t-if="mo['workorders']">
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-bordered align-middle mb-0">
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th>Operación (OT)</th>
+                                                                <th>Centro de Trabajo</th>
+                                                                <th>Empleado Encargado</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr t-foreach="mo['workorders']" t-as="wo">
+                                                                <td class="fw-semibold" t-out="wo['name']"/>
+                                                                <td t-out="wo['workcenter']"/>
+                                                                <td>
+                                                                    <i class="fa fa-user me-1 text-primary"/>
+                                                                    <span t-out="wo['employee']"/>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </t>
+                                            <t t-else="">
+                                                <p class="text-muted small mb-0">No se registraron órdenes de trabajo detalladas en esta fabricación.</p>
+                                            </t>
                                         </div>
-                                    </t>
-                                    <t t-else="">
-                                        <p class="text-muted small mb-4">No se registraron órdenes de trabajo detalladas en esta fabricación.</p>
-                                    </t>
+                                    </details>
 
-                                    <h5 class="h6 fw-bold text-uppercase text-secondary mb-3">
-                                        <i class="fa fa-cubes me-1"/> Trazabilidad de Insumos y Lotes de Origen
-                                    </h5>
-                                    <t t-if="mo['components']">
-                                        <div class="table-responsive">
-                                            <table class="table table-sm table-striped table-bordered align-middle mb-0">
-                                                <thead class="table-light">
-                                                    <tr>
-                                                        <th>Insumo / Materia Prima</th>
-                                                        <th>Lote / Serie Utilizado</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr t-foreach="mo['components']" t-as="comp">
-                                                        <td t-out="comp['product_name']"/>
-                                                        <td>
-                                                            <span class="badge bg-secondary" t-out="comp['lot_name']"/>
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
+                                    <!-- Pestaña 2 (arriba de Insumos, abierta por defecto, visible solo si hay datos capturados): Parámetros de Calidad -->
+                                    <details open="open" t-if="mo.get('quality_params')" class="qr-accordion-item">
+                                        <summary>
+                                            <span>
+                                                <i class="fa fa-check-circle me-2"/>
+                                                Parámetros de Calidad
+                                            </span>
+                                            <i class="fa fa-chevron-down qr-chevron"/>
+                                        </summary>
+                                        <div class="qr-accordion-body">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-striped table-bordered align-middle mb-0">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th style="width: 50%;">Parámetro</th>
+                                                            <th style="width: 50%;">Resultado</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr t-foreach="mo['quality_params']" t-as="qp">
+                                                            <td class="fw-semibold" t-out="qp['label']"/>
+                                                            <td t-out="qp['value']"/>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
                                         </div>
-                                    </t>
-                                    <t t-else="">
-                                        <p class="text-muted small mb-0">Sin desglose de lotes de insumos consumidos.</p>
-                                    </t>
+                                    </details>
+
+                                    <!-- Pestaña 3 (abierta por defecto, colapsable): Trazabilidad de Insumos y Lotes de Origen -->
+                                    <details open="open" class="qr-accordion-item">
+                                        <summary>
+                                            <span>
+                                                <i class="fa fa-cubes me-2"/>
+                                                Trazabilidad de Insumos y Lotes de Origen
+                                            </span>
+                                            <i class="fa fa-chevron-down qr-chevron"/>
+                                        </summary>
+                                        <div class="qr-accordion-body">
+                                            <t t-if="mo['components']">
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-striped table-bordered align-middle mb-0">
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th>Insumo / Materia Prima</th>
+                                                                <th>Lote / Serie Utilizado</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr t-foreach="mo['components']" t-as="comp">
+                                                                <td t-out="comp['product_name']"/>
+                                                                <td>
+                                                                    <span class="badge bg-secondary" t-out="comp['lot_name']"/>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </t>
+                                            <t t-else="">
+                                                <p class="text-muted small mb-0">Sin desglose de lotes de insumos consumidos.</p>
+                                            </t>
+                                        </div>
+                                    </details>
                                 </div>
                             </div>
                         </t>

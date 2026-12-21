@@ -12,6 +12,48 @@ class MrpProduction(models.Model):
              'Si se deja vacío, el sistema detecta automáticamente el cliente principal desde el Pedido de Venta o la Entrega.',
     )
 
+    # Parámetros de Control de Calidad (texto libre para permitir rangos o unidades)
+    qr_quality_ph = fields.Char(
+        string='pH',
+        help='Valor o rango de pH del lote fabricado (ej. 5.8 - 6.2).',
+    )
+    qr_quality_ce = fields.Char(
+        string='CE',
+        help='Conductividad Eléctrica del lote fabricado (ej. 0.45 mS/cm).',
+    )
+    qr_quality_humidity = fields.Char(
+        string='Humedad',
+        help='Porcentaje o nivel de humedad (ej. 62%).',
+    )
+    qr_quality_granulometry = fields.Char(
+        string='Granulometría',
+        help='Especificación de granulometría (ej. Media / Estándar).',
+    )
+    qr_quality_moisture_retention = fields.Char(
+        string='Retención de humedad',
+        help='Capacidad de retención de humedad (ej. 78%).',
+    )
+
+    def _get_traceability_quality_params(self):
+        """Devuelve la lista ordenada de parámetros de calidad que tengan datos capturados."""
+        self.ensure_one()
+        specs = [
+            ('pH', self.qr_quality_ph),
+            ('CE', self.qr_quality_ce),
+            ('Humedad', self.qr_quality_humidity),
+            ('Granulometría', self.qr_quality_granulometry),
+            ('Retención de humedad', self.qr_quality_moisture_retention),
+        ]
+        result = []
+        for label, raw_val in specs:
+            val = (raw_val or '').strip()
+            if val:
+                result.append({
+                    'label': label,
+                    'value': val,
+                })
+        return result
+
     def _get_main_customer_partner(self, partner):
         """Devuelve siempre el cliente comercial / empresa matriz (nunca una dirección de entrega o factura hija)."""
         if not partner:
@@ -102,7 +144,7 @@ class MrpProduction(models.Model):
         return lots
 
     def action_print_qr_traceability_labels(self):
-        """Abre el asistente que permite imprimir directo el QR o dividir el lote en varias entregas."""
+        """Abre el asistente que permite imprimir el QR del lote completo o por fardos."""
         self.ensure_one()
         lots = self._get_produced_lots()
         if not lots:
