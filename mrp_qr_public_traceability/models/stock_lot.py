@@ -420,12 +420,15 @@ class StockLot(models.Model):
                             })
 
             date_done = getattr(mo, 'date_finished', False) or getattr(mo, 'date_start', False)
+            quality_params = mo._get_traceability_quality_params()
             mo_data_list.append({
+                'id': mo.id,
                 'name': mo.name,
                 'date_finished': self._format_dt(date_done),
                 'responsible': mo.user_id.name if mo.user_id else '-',
                 'uom': uom_name,
                 'workorders': workorders_info,
+                'quality_params': quality_params,
                 'components': components_info,
             })
 

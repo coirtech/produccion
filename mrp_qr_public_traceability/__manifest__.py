@@ -1,13 +1,13 @@
 {
     'name': 'MRP QR Public Traceability',
-    'version': '19.0.1.3.6',
+    'version': '19.0.1.3.7',
     'category': 'Manufacturing/Manufacturing',
-    'summary': 'QR con URL pública de trazabilidad e impresión por bulto/tarima sin dividir inventario (Empresa, Cliente, Piezas, OF, OT, Empleado e Insumos)',
+    'summary': 'QR con URL pública de trazabilidad, parámetros de calidad desplegables e impresión por fardos sin dividir inventario',
     'description': '''
-        Módulo para Odoo 19 (Odoo.sh) que consolida la genealogía inversa de un lote fabricado:
-        - Impresión de etiqueta QR térmica (76x48mm) del lote completo o de múltiples etiquetas por bulto/tarima manteniendo 1 solo lote limpio en inventario.
-        - Ficha pública sin encabezado/logo del sitio web: Empresa | Cliente | Piezas Producidas | Fecha de Registro.
-        - Orden de Fabricación (OF), Órdenes de Trabajo (OT) con Empleado Encargado y Lotes/Series de Insumos (sin SKU ni cantidades de fórmula).
+        Módulo para Odoo 19 (Odoo.sh) que consolida la genealogía inversa y parámetros de calidad de un lote fabricado:
+        - Impresión de etiqueta QR térmica (76x48mm) del lote completo o por fardos manteniendo 1 solo lote limpio en inventario.
+        - Pestaña Calidad (QR) en la Orden de Fabricación: pH, CE, Humedad, Granulometría y Retención de humedad.
+        - Ficha pública sin encabezado/logo del sitio web y con secciones desplegables cerradas por defecto (OTs, Calidad e Insumos).
     ''',
     'author': 'Custom Development',
     'license': 'LGPL-3',
