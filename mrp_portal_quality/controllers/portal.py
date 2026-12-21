@@ -66,12 +66,38 @@ class MrpQualityPortal(CustomerPortal):
         }
         order_sudo.message_post(body=summary)
 
+    def _search_partner_ids_by_text(self, term):
+        Partner = request.env['res.partner'].sudo()
+        partners = Partner.search([
+            '|', '|', '|',
+            ('name', 'ilike', term),
+            ('parent_id.name', 'ilike', term),
+            ('commercial_partner_id.name', 'ilike', term),
+            ('ref', 'ilike', term),
+        ])
+        return partners.ids
+
     @http.route(['/my/mrp_quality'], type='http', auth='user', website=True, methods=['GET'])
-    def portal_mrp_quality_list(self, company_id=None, partner_id=None, q_status=None, search=None, saved_order=None, **kw):
+    def portal_mrp_quality_list(
+        self,
+        company_id=None,
+        partner_id=None,
+        client_search=None,
+        q_status=None,
+        search=None,
+        saved_order=None,
+        **kw
+    ):
         if not self._has_global_quality_access():
             return request.render('mrp_portal_quality.portal_mrp_quality_denied', {})
 
         Production = request.env['mrp.production'].sudo()
+
+        # Sincronizar clientes faltantes en órdenes recientes antes de listar/buscar
+        unsynced = Production.search([('state', '!=', 'cancel'), ('x_quality_partner_id', '=', False)], limit=300)
+        if unsynced:
+            Production._sync_missing_quality_partners(unsynced)
+
         base_domain = self._get_allowed_domain()
         all_allowed_orders = Production.search(base_domain)
 
@@ -82,23 +108,54 @@ class MrpQualityPortal(CustomerPortal):
         filter_domain = list(base_domain)
         selected_company_id = int(company_id) if company_id and str(company_id).isdigit() else 0
         selected_partner_id = int(partner_id) if partner_id and str(partner_id).lstrip('-').isdigit() else 0
+        client_search_term = (client_search or '').strip()
         selected_status = q_status if q_status in ('pending', 'done') else ''
         search_term = (search or '').strip()
 
         if selected_company_id:
             filter_domain.append(('company_id', '=', selected_company_id))
+
+        # Filtro por cliente: soporta búsqueda por texto libre (client_search) y/o ID (partner_id)
+        if client_search_term:
+            norm_client = client_search_term.lower()
+            matching_partner_ids = self._search_partner_ids_by_text(client_search_term)
+            if 'sin cliente' in norm_client:
+                if matching_partner_ids:
+                    filter_domain.extend([
+                        '|',
+                        ('x_quality_partner_id', '=', False),
+                        ('x_quality_partner_id', 'in', matching_partner_ids),
+                    ])
+                else:
+                    filter_domain.append(('x_quality_partner_id', '=', False))
+            else:
+                filter_domain.append(('x_quality_partner_id', 'in', matching_partner_ids or [0]))
+
         if selected_partner_id == -1:
             filter_domain.append(('x_quality_partner_id', '=', False))
         elif selected_partner_id > 0:
             filter_domain.append(('x_quality_partner_id', '=', selected_partner_id))
+
         if selected_status:
             filter_domain.append(('x_quality_status', '=', selected_status))
+
         if search_term:
-            filter_domain.extend([
-                '|',
-                ('name', 'ilike', search_term),
-                ('product_id.name', 'ilike', search_term),
-            ])
+            search_partner_ids = self._search_partner_ids_by_text(search_term)
+            if search_partner_ids:
+                filter_domain.extend([
+                    '|', '|', '|',
+                    ('name', 'ilike', search_term),
+                    ('origin', 'ilike', search_term),
+                    ('product_id.name', 'ilike', search_term),
+                    ('x_quality_partner_id', 'in', search_partner_ids),
+                ])
+            else:
+                filter_domain.extend([
+                    '|', '|',
+                    ('name', 'ilike', search_term),
+                    ('origin', 'ilike', search_term),
+                    ('product_id.name', 'ilike', search_term),
+                ])
 
         orders = Production.search(filter_domain, order='id desc')
 
@@ -150,6 +207,7 @@ class MrpQualityPortal(CustomerPortal):
             'has_unassigned_partner': has_unassigned_partner,
             'selected_company_id': selected_company_id,
             'selected_partner_id': selected_partner_id,
+            'client_search_term': client_search_term,
             'selected_status': selected_status,
             'search_term': search_term,
             'saved_order': saved_order,
@@ -173,7 +231,7 @@ class MrpQualityPortal(CustomerPortal):
         self._save_quality_values(order_sudo, post)
 
         params = {'saved_order': order_sudo.name}
-        for key in ('company_id', 'partner_id', 'q_status', 'search'):
+        for key in ('company_id', 'partner_id', 'client_search', 'q_status', 'search'):
             val = post.get(f'filter_{key}')
             if val:
                 params[key] = val

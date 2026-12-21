@@ -35,10 +35,29 @@
                     </div>
                 </t>
 
-                <!-- Barra de filtros -->
+                <!-- Barra de filtros con buscador por cliente -->
                 <div class="card shadow-sm mb-4">
                     <div class="card-body py-3">
                         <form method="GET" action="/my/mrp_quality" class="row g-2 align-items-end">
+                            <div class="col-12 col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Buscar Cliente</label>
+                                <input type="text"
+                                       id="client_search_input"
+                                       name="client_search"
+                                       list="quality_clients_datalist"
+                                       class="form-control form-control-sm"
+                                       placeholder="Escribe o elige cliente..."
+                                       autocomplete="off"
+                                       t-att-value="client_search_term"/>
+                                <datalist id="quality_clients_datalist">
+                                    <t t-foreach="available_partners" t-as="part">
+                                        <option t-att-value="part.display_name"/>
+                                    </t>
+                                    <t t-if="has_unassigned_partner">
+                                        <option value="Sin cliente asignado"/>
+                                    </t>
+                                </datalist>
+                            </div>
                             <div class="col-12 col-md-3">
                                 <label class="form-label small fw-semibold mb-1">Empresa</label>
                                 <select name="company_id" class="form-select form-select-sm">
@@ -47,24 +66,6 @@
                                         <option t-att-value="comp.id"
                                                 t-att-selected="comp.id == selected_company_id and 'selected' or None">
                                             <t t-out="comp.name"/>
-                                        </option>
-                                    </t>
-                                </select>
-                            </div>
-                            <div class="col-12 col-md-3">
-                                <label class="form-label small fw-semibold mb-1">Cliente</label>
-                                <select name="partner_id" class="form-select form-select-sm">
-                                    <option value="">Todos los clientes</option>
-                                    <t t-foreach="available_partners" t-as="part">
-                                        <option t-att-value="part.id"
-                                                t-att-selected="part.id == selected_partner_id and 'selected' or None">
-                                            <t t-out="part.display_name"/>
-                                        </option>
-                                    </t>
-                                    <t t-if="has_unassigned_partner">
-                                        <option value="-1"
-                                                t-att-selected="selected_partner_id == -1 and 'selected' or None">
-                                            Sin cliente asignado
                                         </option>
                                     </t>
                                 </select>
@@ -92,7 +93,7 @@
                                        t-att-value="search_term"/>
                             </div>
                             <div class="col-12 col-md-2 d-flex gap-1">
-                                <button type="submit" class="btn btn-primary btn-sm w-100">Filtrar</button>
+                                <button type="submit" class="btn btn-primary btn-sm w-100">Buscar</button>
                                 <a href="/my/mrp_quality" class="btn btn-outline-secondary btn-sm">Limpiar</a>
                             </div>
                         </form>
@@ -107,7 +108,7 @@
 
                 <!-- Nivel 1: División por Empresa -->
                 <t t-foreach="grouped_data" t-as="comp_group">
-                    <div class="card shadow-sm mb-4 border-primary">
+                    <div class="card shadow-sm mb-4 border-primary js-company-card">
                         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">
                                 Empresa: <t t-out="comp_group['company'].name"/>
@@ -120,7 +121,7 @@
                         <div class="card-body p-3">
                             <!-- Nivel 2: División por Cliente -->
                             <t t-foreach="comp_group['clients']" t-as="client_group">
-                                <div class="mb-4">
+                                <div class="mb-4 js-client-block" t-att-data-client-name="(client_group['partner_name'] or '').lower()">
                                     <div class="bg-light border rounded px-3 py-2 mb-2 d-flex justify-content-between align-items-center">
                                         <span class="fw-bold text-dark">
                                             Cliente: <t t-out="client_group['partner_name']"/>
@@ -215,6 +216,7 @@
                                                                 <input type="hidden" name="order_id" t-att-value="order.id"/>
                                                                 <input type="hidden" name="filter_company_id" t-att-value="selected_company_id or ''"/>
                                                                 <input type="hidden" name="filter_partner_id" t-att-value="selected_partner_id or ''"/>
+                                                                <input type="hidden" name="filter_client_search" class="js-hidden-client-search" t-att-value="client_search_term or ''"/>
                                                                 <input type="hidden" name="filter_q_status" t-att-value="selected_status or ''"/>
                                                                 <input type="hidden" name="filter_search" t-att-value="search_term or ''"/>
                                                                 <button type="submit" class="btn btn-sm btn-primary">
@@ -231,6 +233,34 @@
                             </t>
                         </div>
                     </div>
+                </t>
+
+                <!-- Filtro rápido en vivo mientras escribe el nombre del cliente (cuando no hay filtro previo de cliente en servidor) -->
+                <t t-if="not client_search_term and not selected_partner_id">
+                    <script type="text/javascript"><![CDATA[
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var input = document.getElementById('client_search_input');
+                            if (!input) return;
+                            input.addEventListener('input', function () {
+                                var query = (input.value || '').trim().toLowerCase();
+                                var hiddenInputs = document.querySelectorAll('.js-hidden-client-search');
+                                hiddenInputs.forEach(function (h) { h.value = input.value || ''; });
+
+                                var companies = document.querySelectorAll('.js-company-card');
+                                companies.forEach(function (compCard) {
+                                    var clientBlocks = compCard.querySelectorAll('.js-client-block');
+                                    var anyVisible = false;
+                                    clientBlocks.forEach(function (block) {
+                                        var cname = block.getAttribute('data-client-name') || '';
+                                        var match = !query || cname.indexOf(query) !== -1;
+                                        block.style.display = match ? '' : 'none';
+                                        if (match) anyVisible = true;
+                                    });
+                                    compCard.style.display = anyVisible ? '' : 'none';
+                                });
+                            });
+                        });
+                    ]]></script>
                 </t>
             </div>
         </t>
@@ -284,7 +314,7 @@
                                         data-bs-target="#calidad-pane"
                                         type="button"
                                         role="tab">
-                                    Calidad (QR)
+                                    Calidad
                                 </button>
                             </li>
                         </ul>

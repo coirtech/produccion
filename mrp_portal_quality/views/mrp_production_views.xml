@@ -1,23 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Sincroniza clientes en órdenes existentes al instalar o actualizar -->
+    <function model="mrp.production" name="_sync_missing_quality_partners"/>
+
+    <!-- Si ya existe una pestaña Calidad en mrp.production, _get_view mueve estos campos
+         automáticamente dentro de esa pestaña Calidad y elimina esta segunda pestaña -->
     <record id="mrp_production_form_view_quality_qr" model="ir.ui.view">
         <field name="name">mrp.production.form.quality.qr</field>
         <field name="model">mrp.production</field>
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
-                <page string="Calidad (QR)" name="quality_qr_tab">
-                    <group>
-                        <group string="Cliente y Parámetros de Calidad">
+                <page string="Calidad" name="mrp_portal_quality_tab">
+                    <group name="mrp_portal_quality_main_group" string="Parámetros y Acceso Calidad">
+                        <group>
                             <field name="x_quality_partner_id"/>
                             <field name="x_quality_status"/>
                             <field name="x_quality_ph"/>
                             <field name="x_quality_ce"/>
                             <field name="x_quality_humidity"/>
+                        </group>
+                        <group>
                             <field name="x_quality_granulometry"/>
                             <field name="x_quality_moisture_retention"/>
-                        </group>
-                        <group string="Observaciones y Enlace Individual (QR)">
                             <field name="x_quality_notes"/>
                             <field name="portal_quality_url" widget="CopyClipboardChar" readonly="1"/>
                             <button name="action_generate_quality_link"
