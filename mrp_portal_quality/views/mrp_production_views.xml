@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_quality_qr" model="ir.ui.view">
+        <field name="name">mrp.production.form.quality.qr</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Calidad (QR)" name="quality_qr_tab">
+                    <group>
+                        <group string="Datos Capturados">
+                            <field name="x_quality_notes"/>
+                        </group>
+                        <group string="Acceso Externo">
+                            <field name="portal_quality_url" widget="CopyClipboardChar" readonly="1"/>
+                            <button name="action_generate_quality_link"
+                                    type="object"
+                                    string="Generar / Refrescar Token"
+                                    class="btn-secondary"
+                                    colspan="2"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

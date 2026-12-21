@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_mrp_quality_page" name="Calidad - Orden de Fabricación">
+        <t t-call="portal.portal_layout">
+            <div class="container my-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <h4 class="mb-0">
+                                Orden: <span t-field="order.name"/>
+                            </h4>
+                            <small class="text-muted">
+                                Producto: <span t-field="order.product_id.display_name"/>
+                            </small>
+                        </div>
+                        <div class="text-center">
+                            <img t-att-src="order.portal_quality_qr_url"
+                                 alt="QR Calidad"
+                                 style="width: 90px; height: 90px;"/>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <t t-if="saved">
+                            <div class="alert alert-success" role="alert">
+                                La información de calidad se guardó correctamente.
+                            </div>
+                        </t>
+
+                        <ul class="nav nav-tabs mb-3" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active fw-bold"
+                                        id="calidad-tab"
+                                        data-bs-toggle="tab"
+                                        data-bs-target="#calidad-pane"
+                                        type="button"
+                                        role="tab">
+                                    Calidad (QR)
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="calidad-pane" role="tabpanel">
+                                <form method="POST" t-attf-action="/my/mrp_quality/{{ order.id }}?access_token={{ token }}">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                    <div class="mb-3">
+                                        <label for="x_quality_notes" class="form-label fw-semibold">
+                                            Resultado / Notas de Calidad
+                                        </label>
+                                        <textarea class="form-control"
+                                                  id="x_quality_notes"
+                                                  name="x_quality_notes"
+                                                  rows="4"
+                                                  placeholder="Ingresa aquí el registro de calidad..."><t t-out="order.x_quality_notes or ''"/></textarea>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        Guardar Calidad
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
