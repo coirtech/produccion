@@ -8,14 +8,21 @@
             <xpath expr="//notebook" position="inside">
                 <page string="Calidad (QR)" name="quality_qr_tab">
                     <group>
-                        <group string="Datos Capturados">
-                            <field name="x_quality_notes"/>
+                        <group string="Cliente y Parámetros de Calidad">
+                            <field name="x_quality_partner_id"/>
+                            <field name="x_quality_status"/>
+                            <field name="x_quality_ph"/>
+                            <field name="x_quality_ce"/>
+                            <field name="x_quality_humidity"/>
+                            <field name="x_quality_granulometry"/>
+                            <field name="x_quality_moisture_retention"/>
                         </group>
-                        <group string="Acceso Externo">
+                        <group string="Observaciones y Enlace Individual (QR)">
+                            <field name="x_quality_notes"/>
                             <field name="portal_quality_url" widget="CopyClipboardChar" readonly="1"/>
                             <button name="action_generate_quality_link"
                                     type="object"
-                                    string="Generar / Refrescar Token"
+                                    string="Generar / Refrescar Token QR"
                                     class="btn-secondary"
                                     colspan="2"/>
                         </group>

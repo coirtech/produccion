@@ -1,14 +1,52 @@
 from urllib.parse import quote
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class MrpProduction(models.Model):
     _name = 'mrp.production'
     _inherit = ['mrp.production', 'portal.mixin']
 
-    # Reemplaza o adapta este campo si ya tienes uno creado para Calidad
+    x_quality_partner_id = fields.Many2one(
+        'res.partner',
+        string='Cliente',
+        tracking=True,
+        index=True,
+    )
+    x_quality_status = fields.Selection(
+        [
+            ('pending', 'Pendiente'),
+            ('done', 'Capturado'),
+        ],
+        string='Estado Calidad',
+        default='pending',
+        tracking=True,
+    )
+    x_quality_ph = fields.Float(
+        string='pH',
+        digits=(16, 2),
+        tracking=True,
+    )
+    x_quality_ce = fields.Float(
+        string='CE',
+        digits=(16, 2),
+        tracking=True,
+    )
+    x_quality_humidity = fields.Float(
+        string='Humedad (%)',
+        digits=(16, 2),
+        tracking=True,
+    )
+    x_quality_granulometry = fields.Char(
+        string='Granulometría',
+        tracking=True,
+    )
+    x_quality_moisture_retention = fields.Float(
+        string='Retención de humedad (%)',
+        digits=(16, 2),
+        tracking=True,
+    )
     x_quality_notes = fields.Text(
-        string='Resultado / Notas de Calidad',
+        string='Observaciones de Calidad',
         tracking=True,
     )
     portal_quality_url = fields.Char(
@@ -19,6 +57,17 @@ class MrpProduction(models.Model):
         string='URL Imagen QR',
         compute='_compute_portal_quality_url',
     )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if 'sale.order' in self.env:
+            SaleOrder = self.env['sale.order'].sudo()
+            for vals in vals_list:
+                if not vals.get('x_quality_partner_id') and vals.get('origin'):
+                    so = SaleOrder.search([('name', '=', vals['origin'])], limit=1)
+                    if so and so.partner_id:
+                        vals['x_quality_partner_id'] = so.partner_id.id
+        return super().create(vals_list)
 
     def _compute_access_url(self):
         super()._compute_access_url()
@@ -40,7 +89,6 @@ class MrpProduction(models.Model):
                 order.portal_quality_qr_url = False
 
     def action_generate_quality_link(self):
-        """Botón auxiliar para asegurar que el token exista en órdenes antiguas."""
         for order in self:
             order._portal_ensure_token()
         return True

@@ -1,10 +1,11 @@
 {
-    'name': 'Portal Calidad en Orden de Fabricación (QR)',
-    'version': '19.0.1.0.0',
+    'name': 'Portal Calidad en Órdenes de Fabricación (Empresas y Clientes)',
+    'version': '19.0.2.0.0',
     'category': 'Manufacturing',
-    'summary': 'Permite a usuarios externos llenar datos de calidad vía enlace/QR',
+    'summary': 'Vista portal agrupada por empresa y cliente para capturar pH, CE, Humedad, Granulometría y Retención de humedad',
     'depends': ['mrp', 'portal'],
     'data': [
+        'views/res_partner_views.xml',
         'views/mrp_production_views.xml',
         'views/portal_templates.xml',
     ],

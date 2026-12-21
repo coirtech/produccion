@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_mrp_quality_portal" model="ir.ui.view">
+        <field name="name">res.partner.form.mrp.quality.portal</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Portal Calidad (OF)" name="mrp_quality_portal_tab">
+                    <group>
+                        <group string="Permiso de Acceso Externo">
+                            <field name="x_allow_mrp_quality_portal"/>
+                        </group>
+                        <group string="Filtros Opcionales (vacío = acceso a todas)"
+                               invisible="not x_allow_mrp_quality_portal">
+                            <field name="x_quality_company_ids" widget="many2many_tags"/>
+                            <field name="x_quality_client_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

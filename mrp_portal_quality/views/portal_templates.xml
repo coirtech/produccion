@@ -1,17 +1,266 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Vista de acceso no autorizado -->
+    <template id="portal_mrp_quality_denied" name="Acceso Restringido - Calidad">
+        <t t-call="portal.portal_layout">
+            <div class="container my-5">
+                <div class="alert alert-warning shadow-sm">
+                    <h5 class="alert-heading mb-2">Acceso no habilitado</h5>
+                    <p class="mb-0">
+                        Tu usuario aún no tiene activado el permiso <strong>Acceso Portal Calidad (Fabricación)</strong>.
+                        Solicita al administrador que lo active en tu ficha de Contacto en Odoo.
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Vista General: Todas las Órdenes de Fabricación divididas por Empresa y Cliente -->
+    <template id="portal_mrp_quality_list_page" name="Órdenes de Fabricación - Control de Calidad">
+        <t t-call="portal.portal_layout">
+            <div class="container my-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="mb-0">Control de Calidad — Órdenes de Fabricación</h3>
+                        <small class="text-muted">
+                            Agrupado por Empresa y Cliente (<t t-out="total_count"/> órdenes encontradas)
+                        </small>
+                    </div>
+                </div>
+
+                <t t-if="saved_order">
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        Datos de calidad guardados correctamente para la orden <strong><t t-out="saved_order"/></strong>.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"/>
+                    </div>
+                </t>
+
+                <!-- Barra de filtros -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body py-3">
+                        <form method="GET" action="/my/mrp_quality" class="row g-2 align-items-end">
+                            <div class="col-12 col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Empresa</label>
+                                <select name="company_id" class="form-select form-select-sm">
+                                    <option value="">Todas las empresas</option>
+                                    <t t-foreach="available_companies" t-as="comp">
+                                        <option t-att-value="comp.id"
+                                                t-att-selected="comp.id == selected_company_id and 'selected' or None">
+                                            <t t-out="comp.name"/>
+                                        </option>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Cliente</label>
+                                <select name="partner_id" class="form-select form-select-sm">
+                                    <option value="">Todos los clientes</option>
+                                    <t t-foreach="available_partners" t-as="part">
+                                        <option t-att-value="part.id"
+                                                t-att-selected="part.id == selected_partner_id and 'selected' or None">
+                                            <t t-out="part.display_name"/>
+                                        </option>
+                                    </t>
+                                    <t t-if="has_unassigned_partner">
+                                        <option value="-1"
+                                                t-att-selected="selected_partner_id == -1 and 'selected' or None">
+                                            Sin cliente asignado
+                                        </option>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold mb-1">Estado Calidad</label>
+                                <select name="q_status" class="form-select form-select-sm">
+                                    <option value="">Todos</option>
+                                    <option value="pending"
+                                            t-att-selected="selected_status == 'pending' and 'selected' or None">
+                                        Pendientes
+                                    </option>
+                                    <option value="done"
+                                            t-att-selected="selected_status == 'done' and 'selected' or None">
+                                        Capturados
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold mb-1">Orden / Producto</label>
+                                <input type="text"
+                                       name="search"
+                                       class="form-control form-control-sm"
+                                       placeholder="Ej. WH/MO/0001"
+                                       t-att-value="search_term"/>
+                            </div>
+                            <div class="col-12 col-md-2 d-flex gap-1">
+                                <button type="submit" class="btn btn-primary btn-sm w-100">Filtrar</button>
+                                <a href="/my/mrp_quality" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <t t-if="not grouped_data">
+                    <div class="alert alert-info">
+                        No se encontraron órdenes de fabricación con los filtros seleccionados.
+                    </div>
+                </t>
+
+                <!-- Nivel 1: División por Empresa -->
+                <t t-foreach="grouped_data" t-as="comp_group">
+                    <div class="card shadow-sm mb-4 border-primary">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                Empresa: <t t-out="comp_group['company'].name"/>
+                            </h5>
+                            <span class="badge bg-light text-primary">
+                                <t t-out="comp_group['total_orders']"/> órdenes
+                            </span>
+                        </div>
+
+                        <div class="card-body p-3">
+                            <!-- Nivel 2: División por Cliente -->
+                            <t t-foreach="comp_group['clients']" t-as="client_group">
+                                <div class="mb-4">
+                                    <div class="bg-light border rounded px-3 py-2 mb-2 d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold text-dark">
+                                            Cliente: <t t-out="client_group['partner_name']"/>
+                                        </span>
+                                        <span class="badge bg-secondary">
+                                            <t t-out="len(client_group['orders'])"/> OF
+                                        </span>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered align-middle mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th style="min-width: 150px;">Orden / Producto</th>
+                                                    <th style="min-width: 90px;">Estado</th>
+                                                    <th style="min-width: 95px;">pH</th>
+                                                    <th style="min-width: 95px;">CE</th>
+                                                    <th style="min-width: 105px;">Humedad (%)</th>
+                                                    <th style="min-width: 140px;">Granulometría</th>
+                                                    <th style="min-width: 120px;">Retención Hum. (%)</th>
+                                                    <th style="min-width: 115px;" class="text-center">Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="client_group['orders']" t-as="order">
+                                                    <t t-set="f_id" t-value="'qform_%s' % order.id"/>
+                                                    <t t-set="is_done" t-value="order.x_quality_status == 'done'"/>
+                                                    <tr>
+                                                        <td>
+                                                            <a t-attf-href="/my/mrp_quality/{{ order.id }}" class="fw-bold text-decoration-none">
+                                                                <t t-out="order.name"/>
+                                                            </a>
+                                                            <div class="small text-muted text-truncate" style="max-width: 210px;">
+                                                                <t t-out="order.product_id.display_name"/>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <t t-if="is_done">
+                                                                <span class="badge bg-success">Capturado</span>
+                                                            </t>
+                                                            <t t-else="">
+                                                                <span class="badge bg-warning text-dark">Pendiente</span>
+                                                            </t>
+                                                        </td>
+                                                        <td>
+                                                            <input type="number"
+                                                                   step="0.01"
+                                                                   name="x_quality_ph"
+                                                                   t-att-form="f_id"
+                                                                   class="form-control form-control-sm"
+                                                                   placeholder="pH"
+                                                                   t-att-value="order.x_quality_ph if (is_done or order.x_quality_ph) else ''"/>
+                                                        </td>
+                                                        <td>
+                                                            <input type="number"
+                                                                   step="0.01"
+                                                                   name="x_quality_ce"
+                                                                   t-att-form="f_id"
+                                                                   class="form-control form-control-sm"
+                                                                   placeholder="CE"
+                                                                   t-att-value="order.x_quality_ce if (is_done or order.x_quality_ce) else ''"/>
+                                                        </td>
+                                                        <td>
+                                                            <input type="number"
+                                                                   step="0.01"
+                                                                   name="x_quality_humidity"
+                                                                   t-att-form="f_id"
+                                                                   class="form-control form-control-sm"
+                                                                   placeholder="%"
+                                                                   t-att-value="order.x_quality_humidity if (is_done or order.x_quality_humidity) else ''"/>
+                                                        </td>
+                                                        <td>
+                                                            <input type="text"
+                                                                   name="x_quality_granulometry"
+                                                                   t-att-form="f_id"
+                                                                   class="form-control form-control-sm"
+                                                                   placeholder="Granulometría"
+                                                                   t-att-value="order.x_quality_granulometry or ''"/>
+                                                        </td>
+                                                        <td>
+                                                            <input type="number"
+                                                                   step="0.01"
+                                                                   name="x_quality_moisture_retention"
+                                                                   t-att-form="f_id"
+                                                                   class="form-control form-control-sm"
+                                                                   placeholder="%"
+                                                                   t-att-value="order.x_quality_moisture_retention if (is_done or order.x_quality_moisture_retention) else ''"/>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <form t-att-id="f_id" method="POST" action="/my/mrp_quality/save" class="d-inline">
+                                                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                                <input type="hidden" name="order_id" t-att-value="order.id"/>
+                                                                <input type="hidden" name="filter_company_id" t-att-value="selected_company_id or ''"/>
+                                                                <input type="hidden" name="filter_partner_id" t-att-value="selected_partner_id or ''"/>
+                                                                <input type="hidden" name="filter_q_status" t-att-value="selected_status or ''"/>
+                                                                <input type="hidden" name="filter_search" t-att-value="search_term or ''"/>
+                                                                <button type="submit" class="btn btn-sm btn-primary">
+                                                                    Guardar
+                                                                </button>
+                                                            </form>
+                                                        </td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <!-- Vista Individual (QR o clic en una orden) -->
     <template id="portal_mrp_quality_page" name="Calidad - Orden de Fabricación">
         <t t-call="portal.portal_layout">
             <div class="container my-4">
+                <t t-if="has_global_access">
+                    <div class="mb-3">
+                        <a href="/my/mrp_quality" class="btn btn-outline-secondary btn-sm">
+                            Volver a todas las órdenes
+                        </a>
+                    </div>
+                </t>
+
                 <div class="card shadow-sm">
                     <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
-                            <h4 class="mb-0">
+                            <h4 class="mb-1">
                                 Orden: <span t-field="order.name"/>
                             </h4>
-                            <small class="text-muted">
-                                Producto: <span t-field="order.product_id.display_name"/>
-                            </small>
+                            <div class="small text-muted">
+                                <strong>Empresa:</strong> <span t-out="order.company_id.name"/> |
+                                <strong>Cliente:</strong> <span t-out="order.x_quality_partner_id.display_name if order.x_quality_partner_id else 'Sin cliente asignado'"/>
+                            </div>
+                            <div class="small text-muted">
+                                <strong>Producto:</strong> <span t-field="order.product_id.display_name"/>
+                            </div>
                         </div>
                         <div class="text-center">
                             <img t-att-src="order.portal_quality_qr_url"
@@ -23,7 +272,7 @@
                     <div class="card-body">
                         <t t-if="saved">
                             <div class="alert alert-success" role="alert">
-                                La información de calidad se guardó correctamente.
+                                Los parámetros de calidad se guardaron correctamente.
                             </div>
                         </t>
 
@@ -40,20 +289,66 @@
                             </li>
                         </ul>
 
+                        <t t-set="is_done" t-value="order.x_quality_status == 'done'"/>
                         <div class="tab-content">
                             <div class="tab-pane fade show active" id="calidad-pane" role="tabpanel">
-                                <form method="POST" t-attf-action="/my/mrp_quality/{{ order.id }}?access_token={{ token }}">
+                                <form method="POST"
+                                      t-att-action="('/my/mrp_quality/%s?access_token=%s' % (order.id, token)) if token else ('/my/mrp_quality/%s' % order.id)">
                                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
 
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <label class="form-label fw-semibold">pH</label>
+                                            <input type="number"
+                                                   step="0.01"
+                                                   name="x_quality_ph"
+                                                   class="form-control"
+                                                   placeholder="Ej. 6.20"
+                                                   t-att-value="order.x_quality_ph if (is_done or order.x_quality_ph) else ''"/>
+                                        </div>
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <label class="form-label fw-semibold">CE</label>
+                                            <input type="number"
+                                                   step="0.01"
+                                                   name="x_quality_ce"
+                                                   class="form-control"
+                                                   placeholder="Ej. 0.45"
+                                                   t-att-value="order.x_quality_ce if (is_done or order.x_quality_ce) else ''"/>
+                                        </div>
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <label class="form-label fw-semibold">Humedad (%)</label>
+                                            <input type="number"
+                                                   step="0.01"
+                                                   name="x_quality_humidity"
+                                                   class="form-control"
+                                                   placeholder="Ej. 18.50"
+                                                   t-att-value="order.x_quality_humidity if (is_done or order.x_quality_humidity) else ''"/>
+                                        </div>
+                                        <div class="col-12 col-sm-6 col-md-6">
+                                            <label class="form-label fw-semibold">Granulometría</label>
+                                            <input type="text"
+                                                   name="x_quality_granulometry"
+                                                   class="form-control"
+                                                   placeholder="Ej. Media / 2-8 mm"
+                                                   t-att-value="order.x_quality_granulometry or ''"/>
+                                        </div>
+                                        <div class="col-12 col-sm-6 col-md-6">
+                                            <label class="form-label fw-semibold">Retención de humedad (%)</label>
+                                            <input type="number"
+                                                   step="0.01"
+                                                   name="x_quality_moisture_retention"
+                                                   class="form-control"
+                                                   placeholder="Ej. 75.00"
+                                                   t-att-value="order.x_quality_moisture_retention if (is_done or order.x_quality_moisture_retention) else ''"/>
+                                        </div>
+                                    </div>
+
                                     <div class="mb-3">
-                                        <label for="x_quality_notes" class="form-label fw-semibold">
-                                            Resultado / Notas de Calidad
-                                        </label>
+                                        <label class="form-label fw-semibold">Observaciones</label>
                                         <textarea class="form-control"
-                                                  id="x_quality_notes"
                                                   name="x_quality_notes"
-                                                  rows="4"
-                                                  placeholder="Ingresa aquí el registro de calidad..."><t t-out="order.x_quality_notes or ''"/></textarea>
+                                                  rows="3"
+                                                  placeholder="Notas adicionales de calidad..."><t t-out="order.x_quality_notes or ''"/></textarea>
                                     </div>
 
                                     <button type="submit" class="btn btn-primary">
