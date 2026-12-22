@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_employee_child_internal,hr.employee.child.internal,model_hr_employee_child,base.group_user,1,0,0,0
+access_hr_employee_child_user,hr.employee.child.user,model_hr_employee_child,hr.group_hr_user,1,1,1,1
+access_hr_employee_child_manager,hr.employee.child.manager,model_hr_employee_child,hr.group_hr_manager,1,1,1,1
+access_hr_employee_allergy_internal,hr.employee.allergy.internal,model_hr_employee_allergy,base.group_user,1,0,0,0
+access_hr_employee_allergy_user,hr.employee.allergy.user,model_hr_employee_allergy,hr.group_hr_user,1,1,1,1
+access_hr_employee_allergy_manager,hr.employee.allergy.manager,model_hr_employee_allergy,hr.group_hr_manager,1,1,1,1
