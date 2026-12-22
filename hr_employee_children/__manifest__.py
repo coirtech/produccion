@@ -1,8 +1,8 @@
 {
     'name': 'Empleados - Información de Hijos y Alergias',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Human Resources/Employees',
-    'summary': 'Agrega registro detallado de hijos (con edad) y alergias con filtros de búsqueda en Empleados',
+    'summary': 'Agrega registro detallado de hijos (con fecha y edad) y alergias en Información Personal',
     'depends': ['hr'],
     'data': [
         'security/ir.model.access.csv',

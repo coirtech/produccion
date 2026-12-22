@@ -29,6 +29,17 @@ class HrEmployeeChild(models.Model):
             else:
                 child.age = 0
 
+    @api.depends('name', 'birthdate', 'age')
+    def _compute_display_name(self):
+        for child in self:
+            name = child.name or ''
+            if child.birthdate:
+                date_str = child.birthdate.strftime('%d/%m/%Y')
+                age_label = 'año' if child.age == 1 else 'años'
+                child.display_name = f"{name} ({date_str} - {child.age} {age_label})"
+            else:
+                child.display_name = name
+
 
 class HrEmployeeAllergy(models.Model):
     _name = 'hr.employee.allergy'

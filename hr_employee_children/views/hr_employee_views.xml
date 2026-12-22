@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 1. Formulario de Empleado: Sección Familia (Hijos) y Sección Alergias en Información Personal -->
+    <!-- 1. Formulario de Empleado: Familia (Hijos) e Información Personal (Alergias) -->
     <record id="view_employee_form_inherit_children" model="ir.ui.view">
         <field name="name">hr.employee.form.inherit.children.allergies</field>
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="priority" eval="20"/>
         <field name="arch" type="xml">
             <!-- Ocultamos el campo nativo 'children' sin eliminarlo -->
             <xpath expr="//field[@name='children']" position="attributes">
@@ -25,19 +26,17 @@
                 </field>
             </xpath>
 
-            <!-- Nuevo apartado de Alergias dentro de Información Personal -->
-            <xpath expr="//field[@name='children']/ancestor::group[1]" position="after">
-                <group string="Alergias" name="employee_allergies_group">
-                    <field name="has_employee_allergies"/>
-                    <field name="employee_allergies_count" readonly="1" invisible="not has_employee_allergies"/>
-                    <separator string="Detalle de alergias" colspan="2" invisible="not has_employee_allergies"/>
-                    <field name="employee_allergy_ids" colspan="2" nolabel="1" invisible="not has_employee_allergies">
-                        <list editable="bottom">
-                            <field name="name"/>
-                            <field name="notes"/>
-                        </list>
-                    </field>
-                </group>
+            <!-- Alergias directamente dentro del bloque INFORMACIÓN PERSONAL -->
+            <xpath expr="//field[@name='birthday']/ancestor::group[1]" position="inside">
+                <field name="has_employee_allergies"/>
+                <field name="employee_allergies_count" readonly="1" invisible="not has_employee_allergies"/>
+                <separator string="Detalle de alergias" colspan="2" invisible="not has_employee_allergies"/>
+                <field name="employee_allergy_ids" colspan="2" nolabel="1" invisible="not has_employee_allergies">
+                    <list editable="bottom">
+                        <field name="name"/>
+                        <field name="notes"/>
+                    </list>
+                </field>
             </xpath>
         </field>
     </record>
