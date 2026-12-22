@@ -36,7 +36,6 @@ class StockLotGroup(models.Model):
         string='Stock Disponible',
         compute='_compute_available_qty',
         search='_search_available_qty',
-        digits='Product Unit of Measure',
     )
     expiry_variant_count = fields.Integer(
         string='Fechas con Stock',
@@ -116,6 +115,7 @@ class StockLotGroup(models.Model):
         return [('id', 'in', matching_ids)]
 
     @api.depends('name', 'product_id')
+    @api.depends_context('show_group_qty')
     def _compute_display_name(self):
         show_qty = self.env.context.get('show_group_qty')
         for group in self:

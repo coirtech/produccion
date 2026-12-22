@@ -18,9 +18,8 @@
         <field name="inherit_id" ref="stock.view_production_lot_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='product_id']" position="after">
-                <field name="use_expiration_date" invisible="1"/>
                 <field name="lot_group_id" readonly="1" groups="base.group_no_one"/>
-                <field name="expiration_date_day" readonly="1" invisible="not use_expiration_date"/>
+                <field name="expiration_date_day" readonly="1" invisible="not expiration_date_day"/>
             </xpath>
         </field>
     </record>

@@ -29,11 +29,33 @@ class StockMoveLine(models.Model):
     finished_lot_trace_id = fields.Many2one(
         'stock.lot',
         string='Lote Terminado Asociado',
-        compute='_compute_finished_lot_trace_id',
-        store=True,
+        readonly=True,
+        copy=False,
         index=True,
         help='Si este movimiento fue un consumo de Orden de Fabricación, indica el lote de producto terminado donde se utilizó.',
     )
+
+    @api.model
+    def _resolve_mo_finished_lot(self, mo):
+        """
+        Obtiene el lote de producto terminado de una Orden de Fabricación
+        de manera compatible con Odoo 19 (lot_producing_ids / move_finished_ids)
+        y versiones previas.
+        """
+        if not mo:
+            return self.env['stock.lot']
+        if 'lot_producing_ids' in mo._fields and mo.lot_producing_ids:
+            return mo.lot_producing_ids[:1]
+        if 'lot_producing_id' in mo._fields and mo.lot_producing_id:
+            return mo.lot_producing_id
+        if 'move_finished_ids' in mo._fields and mo.move_finished_ids:
+            main_moves = mo.move_finished_ids.filtered(
+                lambda m: m.product_id == mo.product_id and m.state != 'cancel'
+            ) or mo.move_finished_ids.filtered(lambda m: m.state != 'cancel')
+            lots = main_moves.move_line_ids.lot_id
+            if lots:
+                return lots[:1]
+        return self.env['stock.lot']
 
     @api.depends(
         'lot_id',
@@ -62,16 +84,6 @@ class StockMoveLine(models.Model):
                     if ml.expiration_date
                     else False
                 )
-
-    @api.depends(
-        'move_id.raw_material_production_id.lot_producing_id',
-        'production_id.lot_producing_id',
-    )
-    def _compute_finished_lot_trace_id(self):
-        for ml in self:
-            mo = ml.move_id.raw_material_production_id or ml.production_id
-            lot_prod = getattr(mo, 'lot_producing_id', False) if mo else False
-            ml.finished_lot_trace_id = lot_prod
 
     def _create_and_assign_production_lot(self):
         """
@@ -110,6 +122,8 @@ class StockMoveLine(models.Model):
         2. En devoluciones/reversiones: si el movimiento proviene de un movimiento original
            con par (recorded_lot_code + recorded_expiration_date), garantiza que el stock
            regrese exactamente a esa misma combinación Producto + Lote + Fecha de caducidad.
+        3. En consumos y cierres de Orden de Fabricación: fija de forma inmutable en Kardex
+           el lote, la fecha de caducidad exacta y el lote de producto terminado resultante.
         """
         Lot = self.env['stock.lot']
         for ml in self:
@@ -155,16 +169,32 @@ class StockMoveLine(models.Model):
         res = super()._action_done()
 
         # Fijar snapshot inmutable de trazabilidad en Kardex al cerrar movimiento
-        for ml in self.filtered(lambda l: l.state == 'done' and l.lot_id):
+        for ml in self.filtered(lambda l: l.state == 'done'):
             updates = {}
-            if not ml.lot_code_ref:
-                updates['lot_code_ref'] = ml.lot_id.name
-            if not ml.consumed_expiration_date and ml.lot_id.expiration_date_day:
-                updates['consumed_expiration_date'] = ml.lot_id.expiration_date_day
-            mo = ml.move_id.raw_material_production_id
-            lot_prod = getattr(mo, 'lot_producing_id', False) if mo else False
-            if lot_prod and not ml.finished_lot_trace_id:
-                updates['finished_lot_trace_id'] = lot_prod.id
+            if ml.lot_id:
+                if not ml.lot_code_ref:
+                    updates['lot_code_ref'] = ml.lot_id.name
+                if not ml.consumed_expiration_date and ml.lot_id.expiration_date_day:
+                    updates['consumed_expiration_date'] = ml.lot_id.expiration_date_day
+
+            raw_mo = ml.move_id.raw_material_production_id
+            if raw_mo and not ml.finished_lot_trace_id:
+                finished_lot = self._resolve_mo_finished_lot(raw_mo)
+                if finished_lot:
+                    updates['finished_lot_trace_id'] = finished_lot.id
+
             if updates:
                 super(StockMoveLine, ml).write(updates)
+
+            # Si esta línea es la entrada del producto terminado de la OF, propagar su lote a los consumos
+            finished_mo = getattr(ml.move_id, 'production_id', False)
+            if finished_mo and ml.lot_id and ml.product_id == finished_mo.product_id:
+                raw_lines_to_link = finished_mo.move_raw_ids.move_line_ids.filtered(
+                    lambda rl: rl.state == 'done' and not rl.finished_lot_trace_id
+                )
+                if raw_lines_to_link:
+                    super(StockMoveLine, raw_lines_to_link).write({
+                        'finished_lot_trace_id': ml.lot_id.id,
+                    })
+
         return res

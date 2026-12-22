@@ -99,26 +99,16 @@ class StockMove(models.Model):
                 if move.selected_expiry_lot_id not in candidates:
                     move.selected_expiry_lot_id = candidates[0]
 
-    def _sync_move_lines_with_selected_expiry_lot(self):
-        """
-        Asegura que el consumo/reserva en la Orden de Fabricación descuente
-        estrictamente del registro que coincide con Producto + Lote + Fecha de caducidad.
-        """
-        Quant = self.env['stock.quant']
-        MoveLine = self.env['stock.move.line']
-        has_quantity_field = 'quantity' in MoveLine._fields
-
+    def _validate_selected_expiry_lot_stock(self):
         for move in self:
             if not move.raw_material_production_id or not move.selected_expiry_lot_id:
                 continue
             if move.state in ('done', 'cancel'):
                 continue
-
             target_lot = move.selected_expiry_lot_id
             avail = target_lot.with_context(filter_location_id=move.location_id.id).internal_available_qty
             move_uom = move._get_move_uom()
             uom_name = move_uom.name if move_uom else ''
-
             if avail < move.product_uom_qty:
                 date_label = (
                     target_lot.expiration_date_day.strftime('%d/%m/%Y')
@@ -137,24 +127,52 @@ class StockMove(models.Model):
                     'uom': uom_name,
                 })
 
-            other_lines = move.move_line_ids.filtered(
-                lambda ml: ml.lot_id != target_lot and ml.state not in ('done', 'cancel')
-            )
-            if other_lines:
-                if hasattr(move, '_do_unreserve'):
-                    move._do_unreserve()
-                else:
-                    other_lines.unlink()
+    def _sync_move_lines_with_selected_expiry_lot(self):
+        """
+        Asegura que el consumo/reserva en la Orden de Fabricación descuente
+        estrictamente del registro que coincide con Producto + Lote + Fecha de caducidad.
+        """
+        Quant = self.env['stock.quant']
+        MoveLine = self.env['stock.move.line']
+        has_quantity_field = 'quantity' in MoveLine._fields
+        has_picked_field = 'picked' in MoveLine._fields
 
-            if not move.move_line_ids:
-                quant = Quant.search([
-                    ('product_id', '=', move.product_id.id),
-                    ('lot_id', '=', target_lot.id),
-                    ('location_id', 'child_of', move.location_id.id),
-                    ('quantity', '>', 0),
-                ], order='in_date asc, id asc', limit=1)
-                chosen_location = quant.location_id if quant else move.location_id
+        for move in self:
+            if not move.raw_material_production_id or not move.selected_expiry_lot_id:
+                continue
+            move._validate_selected_expiry_lot_stock()
+            # Mientras la orden esté en borrador aún no se crean move_lines; se sincronizan al confirmar/asignar
+            if move.state in ('draft', 'done', 'cancel'):
+                continue
 
+            target_lot = move.selected_expiry_lot_id
+            move_uom = move._get_move_uom()
+            quant = Quant.search([
+                ('product_id', '=', move.product_id.id),
+                ('lot_id', '=', target_lot.id),
+                ('location_id', 'child_of', move.location_id.id),
+                ('quantity', '>', 0),
+            ], order='in_date asc, id asc', limit=1)
+            chosen_location = quant.location_id if quant else move.location_id
+
+            open_lines = move.move_line_ids.filtered(lambda l: l.state not in ('done', 'cancel'))
+            if len(open_lines) > 1:
+                open_lines[1:].unlink()
+                open_lines = open_lines[:1]
+
+            if open_lines:
+                update_vals = {
+                    'lot_id': target_lot.id,
+                    'location_id': chosen_location.id,
+                }
+                if has_quantity_field:
+                    update_vals['quantity'] = move.product_uom_qty
+                elif 'qty_done' in MoveLine._fields:
+                    update_vals['qty_done'] = move.product_uom_qty
+                if has_picked_field:
+                    update_vals['picked'] = True
+                open_lines.write(update_vals)
+            else:
                 ml_vals = None
                 if hasattr(move, '_prepare_move_line_vals'):
                     try:
@@ -187,14 +205,10 @@ class StockMove(models.Model):
                     ml_vals['quantity'] = move.product_uom_qty
                 elif 'qty_done' in MoveLine._fields:
                     ml_vals['qty_done'] = move.product_uom_qty
+                if has_picked_field:
+                    ml_vals['picked'] = True
 
                 MoveLine.create(ml_vals)
-            else:
-                for ml in move.move_line_ids.filtered(lambda l: l.state not in ('done', 'cancel')):
-                    update_vals = {'lot_id': target_lot.id}
-                    if has_quantity_field and not ml.quantity:
-                        update_vals['quantity'] = move.product_uom_qty
-                    ml.write(update_vals)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -219,6 +233,16 @@ class StockMove(models.Model):
         if custom_moves:
             custom_moves._sync_move_lines_with_selected_expiry_lot()
         return res
+
+    def _action_done(self, *args, **kwargs):
+        custom_moves = self.filtered(
+            lambda m: m.raw_material_production_id
+            and m.selected_expiry_lot_id
+            and m.state not in ('done', 'cancel')
+        )
+        if custom_moves:
+            custom_moves._sync_move_lines_with_selected_expiry_lot()
+        return super()._action_done(*args, **kwargs)
 
     def _prepare_move_split_vals(self, *args, **kwargs):
         vals = super()._prepare_move_split_vals(*args, **kwargs)

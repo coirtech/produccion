@@ -22,7 +22,6 @@ class StockLot(models.Model):
         string='Disponible en Almacén',
         compute='_compute_internal_available_qty',
         search='_search_internal_available_qty',
-        digits='Product Unit of Measure',
     )
 
     @api.depends('expiration_date')
@@ -110,6 +109,7 @@ class StockLot(models.Model):
         return res
 
     @api.depends('name', 'expiration_date_day', 'product_id.use_expiration_date')
+    @api.depends_context('only_expiry_label', 'show_expiry_qty')
     def _compute_display_name(self):
         super()._compute_display_name()
         only_expiry = self.env.context.get('only_expiry_label')
@@ -148,7 +148,6 @@ class StockLot(models.Model):
             if company_id
             else [('company_id', '=', False)]
         )
-        # Números de serie únicos o productos sin caducidad mantienen lógica tradicional
         if product.tracking == 'serial' or not product.use_expiration_date or not expiration_dt:
             lot = self.search(company_domain + [
                 ('product_id', '=', product.id),

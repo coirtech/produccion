@@ -5,7 +5,7 @@
         <field name="model">mrp.production</field>
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='move_raw_ids']/list/field[@name='product_id']" position="after">
+            <xpath expr="//field[@name='move_raw_ids']/list//field[@name='product_id']" position="after">
                 <field name="product_use_expiration" column_invisible="True"/>
                 <field name="product_tracking" column_invisible="True"/>
                 <field name="selected_lot_group_id"

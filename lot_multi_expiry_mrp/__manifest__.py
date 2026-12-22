@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Múltiples Fechas de Caducidad por Lote y Trazabilidad en Fabricación',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Supply Chain/Manufacturing',
     'summary': 'Controla stock por Producto + Lote + Fecha de Caducidad y selección en Orden de Fabricación con trazabilidad completa en Kardex.',
     'description': """

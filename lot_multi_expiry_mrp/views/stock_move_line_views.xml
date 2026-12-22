@@ -5,7 +5,7 @@
         <field name="model">stock.move.line</field>
         <field name="inherit_id" ref="stock.view_move_line_tree"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='lot_id']" position="after">
+            <xpath expr="(//field[@name='lot_id'])[1]" position="after">
                 <field name="lot_code_ref" string="Código Lote" optional="show"/>
                 <field name="consumed_expiration_date" string="Fecha de Caducidad" optional="show"/>
                 <field name="finished_lot_trace_id" string="Usado en Lote Terminado" optional="show"/>
