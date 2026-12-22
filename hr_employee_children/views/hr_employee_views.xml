@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 1. Insertar en Pestaña Personal -> Sección Familia -->
+    <!-- 1. Formulario de Empleado: Sección Familia (Hijos) y Sección Alergias en Información Personal -->
     <record id="view_employee_form_inherit_children" model="ir.ui.view">
-        <field name="name">hr.employee.form.inherit.children</field>
+        <field name="name">hr.employee.form.inherit.children.allergies</field>
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
-            <!-- Ocultamos el campo nativo 'children' sin eliminarlo para no afectar otros módulos -->
+            <!-- Ocultamos el campo nativo 'children' sin eliminarlo -->
             <xpath expr="//field[@name='children']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
 
-            <!-- Agregamos el control manual, contador y tabla de hijos justo debajo -->
+            <!-- Detalle de Hijos con Nombre, Fecha de nacimiento y Edad -->
             <xpath expr="//field[@name='children']" position="after">
                 <field name="has_family_children"/>
                 <field name="family_children_count" readonly="1" invisible="not has_family_children"/>
@@ -20,41 +20,66 @@
                     <list editable="bottom">
                         <field name="name"/>
                         <field name="birthdate"/>
+                        <field name="age" readonly="1"/>
                     </list>
                 </field>
+            </xpath>
+
+            <!-- Nuevo apartado de Alergias dentro de Información Personal -->
+            <xpath expr="//field[@name='children']/ancestor::group[1]" position="after">
+                <group string="Alergias" name="employee_allergies_group">
+                    <field name="has_employee_allergies"/>
+                    <field name="employee_allergies_count" readonly="1" invisible="not has_employee_allergies"/>
+                    <separator string="Detalle de alergias" colspan="2" invisible="not has_employee_allergies"/>
+                    <field name="employee_allergy_ids" colspan="2" nolabel="1" invisible="not has_employee_allergies">
+                        <list editable="bottom">
+                            <field name="name"/>
+                            <field name="notes"/>
+                        </list>
+                    </field>
+                </group>
             </xpath>
         </field>
     </record>
 
-    <!-- 2. Opciones en la Barra de Búsqueda (sin fecha de cumpleaños) -->
+    <!-- 2. Opciones en la Barra de Búsqueda (Hijos y Alergias) -->
     <record id="view_employee_filter_inherit_children" model="ir.ui.view">
-        <field name="name">hr.employee.search.inherit.children</field>
+        <field name="name">hr.employee.search.inherit.children.allergies</field>
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//search/field[1]" position="after">
                 <field name="family_child_ids" string="Nombre del hijo" filter_domain="[('family_child_ids.name', 'ilike', self)]"/>
                 <field name="family_children_count" string="Cantidad de hijos"/>
+                <field name="employee_allergy_ids" string="Alergia" filter_domain="['|', ('employee_allergy_ids.name', 'ilike', self), ('employee_allergy_ids.notes', 'ilike', self)]"/>
+                <field name="employee_allergies_count" string="Cantidad de alergias"/>
             </xpath>
             <xpath expr="//search" position="inside">
                 <separator/>
                 <filter string="Con hijos" name="filter_has_family_children" domain="[('has_family_children', '=', True)]"/>
                 <filter string="Sin hijos" name="filter_no_family_children" domain="[('has_family_children', '=', False)]"/>
+                <separator/>
+                <filter string="Con alergias" name="filter_has_employee_allergies" domain="[('has_employee_allergies', '=', True)]"/>
+                <filter string="Sin alergias" name="filter_no_employee_allergies" domain="[('has_employee_allergies', '=', False)]"/>
                 <group>
                     <filter string="¿Tiene hijos?" name="group_has_family_children" context="{'group_by': 'has_family_children'}"/>
                     <filter string="Cantidad de hijos" name="group_family_children_count" context="{'group_by': 'family_children_count'}"/>
+                    <filter string="¿Tiene alergias?" name="group_has_employee_allergies" context="{'group_by': 'has_employee_allergies'}"/>
+                    <filter string="Cantidad de alergias" name="group_employee_allergies_count" context="{'group_by': 'employee_allergies_count'}"/>
                 </group>
             </xpath>
         </field>
     </record>
-    <!-- 3. Columna de nombres de hijos en la Vista de Lista -->
+
+    <!-- 3. Columnas de Hijos y Alergias en la Vista de Lista -->
     <record id="view_employee_tree_inherit_children" model="ir.ui.view">
-        <field name="name">hr.employee.list.inherit.children</field>
+        <field name="name">hr.employee.list.inherit.children.allergies</field>
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//list" position="inside">
                 <field name="family_child_ids" string="Hijos" widget="many2many_tags" optional="show"/>
+                <field name="employee_allergy_ids" string="Alergias" widget="many2many_tags" optional="show"/>
             </xpath>
         </field>
     </record>
