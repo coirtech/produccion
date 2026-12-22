@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Insertar en Pestaña Personal -> Sección Familia -->
+    <record id="view_employee_form_inherit_children" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.children</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <!-- Reemplazamos el campo nativo 'children' dentro de la sección de Familia -->
+            <xpath expr="//field[@name='children']" position="replace">
+                <field name="has_children"/>
+                <field name="children_count" readonly="1" invisible="not has_children"/>
+            </xpath>
+
+            <!-- Agregamos la tabla de hijos justo debajo, visible solo cuando 'has_children' está marcado -->
+            <xpath expr="//field[@name='children_count']" position="after">
+                <separator string="Detalle de hijos" colspan="2" invisible="not has_children"/>
+                <field name="child_ids" colspan="2" nolabel="1" invisible="not has_children">
+                    <list editable="bottom">
+                        <field name="name"/>
+                        <field name="birthdate"/>
+                    </list>
+                </field>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Opciones en la Barra de Búsqueda (sin fecha de cumpleaños) -->
+    <record id="view_employee_filter_inherit_children" model="ir.ui.view">
+        <field name="name">hr.employee.search.inherit.children</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="child_ids" string="Nombre del hijo" filter_domain="[('child_ids.name', 'ilike', self)]"/>
+                <field name="children_count" string="Cantidad de hijos"/>
+
+                <separator/>
+                <filter string="Con hijos" name="filter_has_children" domain="[('has_children', '=', True)]"/>
+                <filter string="Sin hijos" name="filter_no_children" domain="[('has_children', '=', False)]"/>
+
+                <group expand="0" string="Agrupar por">
+                    <filter string="¿Tiene hijos?" name="group_has_children" context="{'group_by': 'has_children'}"/>
+                    <filter string="Cantidad de hijos" name="group_children_count" context="{'group_by': 'children_count'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
