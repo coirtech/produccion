@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stock_lot_group_internal_user,stock.lot.group.internal.user,model_stock_lot_group,base.group_user,1,1,1,0
+access_stock_lot_group_stock_user,stock.lot.group.stock.user,model_stock_lot_group,stock.group_stock_user,1,1,1,0
+access_stock_lot_group_stock_manager,stock.lot.group.stock.manager,model_stock_lot_group,stock.group_stock_manager,1,1,1,1
+access_stock_lot_group_mrp_user,stock.lot.group.mrp.user,model_stock_lot_group,mrp.group_mrp_user,1,1,1,0

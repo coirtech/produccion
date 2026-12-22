@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_production_lot_list_multi_expiry" model="ir.ui.view">
+        <field name="name">stock.lot.list.multi.expiry</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="expiration_date_day" string="Fecha de Caducidad" optional="show"/>
+                <field name="internal_available_qty" string="Stock Disponible" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_production_lot_form_multi_expiry" model="ir.ui.view">
+        <field name="name">stock.lot.form.multi.expiry</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="use_expiration_date" invisible="1"/>
+                <field name="lot_group_id" readonly="1" groups="base.group_no_one"/>
+                <field name="expiration_date_day" readonly="1" invisible="not use_expiration_date"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
