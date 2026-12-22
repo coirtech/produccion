@@ -24,17 +24,20 @@
                     <field name="qr_can_unlock_quality" invisible="1"/>
 
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 mb-3">
-                        <div invisible="qr_quality_locked">
+                        <div invisible="qr_quality_locked" class="d-flex align-items-center flex-wrap gap-2">
                             <button name="action_lock_qr_quality"
                                     type="object"
                                     string="Validar y Bloquear Calidad"
                                     class="btn btn-primary"
                                     icon="fa-lock"
-                                    confirm="¿Confirmas que los datos de calidad necesarios están completos? Una vez bloqueados, solo un Administrador podrá habilitar su edición."/>
+                                    confirm="¿Confirmas que los datos de calidad necesarios están completos? Al confirmar se publicarán en el certificado QR y quedará bloqueada su edición."/>
+                            <span class="badge text-bg-warning py-2 px-3">
+                                <i class="fa fa-eye-slash me-1"/> Borrador interno (no visible en QR hasta validar)
+                            </span>
                         </div>
                         <div invisible="not qr_quality_locked" class="d-flex align-items-center flex-wrap gap-2">
                             <span class="badge text-bg-success fs-6 py-2 px-3">
-                                <i class="fa fa-lock me-1"/> Calidad Validada y Bloqueada
+                                <i class="fa fa-check-circle me-1"/> Calidad Validada y Publicada en QR
                             </span>
                             <button name="action_unlock_qr_quality"
                                     type="object"
@@ -42,7 +45,7 @@
                                     class="btn btn-secondary btn-sm"
                                     icon="fa-unlock"
                                     invisible="not qr_can_unlock_quality"
-                                    confirm="¿Deseas desbloquear los parámetros de calidad para permitir su edición?"/>
+                                    confirm="¿Deseas desbloquear los parámetros de calidad para editarlos? Mientras estén en edición se ocultarán temporalmente del QR hasta volver a validar."/>
                         </div>
                     </div>
 

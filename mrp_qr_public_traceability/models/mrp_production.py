@@ -116,15 +116,15 @@ class MrpProduction(models.Model):
         return super().write(vals)
 
     def action_lock_qr_quality(self):
-        """Valida que exista al menos un dato capturado y bloquea la edición de los parámetros de calidad."""
+        """Valida que exista al menos un dato capturado, publica en el QR y bloquea la edición de calidad."""
         for mo in self:
             if mo.qr_quality_locked:
                 continue
-            params = mo._get_traceability_quality_params()
+            params = mo._get_traceability_quality_params(only_validated=False)
             if not params:
                 raise UserError(
                     'Captura al menos un parámetro de calidad (pH, CE, Humedad, Granulometría o Retención de humedad) '
-                    'antes de bloquear la edición.'
+                    'antes de validar y publicar en el QR.'
                 )
             now_dt = fields.Datetime.now()
             mo.with_context(allow_qr_quality_lock_change=True).write({
@@ -135,11 +135,11 @@ class MrpProduction(models.Model):
             if hasattr(mo, 'message_post'):
                 summary = ', '.join(f"{p['label']}: {p['value']}" for p in params)
                 mo.message_post(
-                    body=f"Parámetros de Calidad (QR) validados y bloqueados ({summary})."
+                    body=f"Parámetros de Calidad (QR) validados, publicados en QR y bloqueados ({summary})."
                 )
 
     def action_unlock_qr_quality(self):
-        """Permite únicamente a Administradores generales reabrir la edición de los parámetros de calidad."""
+        """Permite únicamente a Administradores generales reabrir la edición (ocultando temporalmente del QR hasta revalidar)."""
         if not self._is_qr_general_admin():
             raise AccessError('Solo los Administradores pueden desbloquear los parámetros de calidad.')
         for mo in self:
@@ -152,12 +152,15 @@ class MrpProduction(models.Model):
             })
             if hasattr(mo, 'message_post'):
                 mo.message_post(
-                    body="Parámetros de Calidad (QR) desbloqueados por Administrador para corrección."
+                    body="Parámetros de Calidad (QR) desbloqueados por Administrador para corrección (ocultos en QR hasta volver a validar)."
                 )
 
-    def _get_traceability_quality_params(self):
-        """Devuelve la lista ordenada de parámetros de calidad que tengan datos capturados."""
+    def _get_traceability_quality_params(self, only_validated=True):
+        """Devuelve la lista ordenada de parámetros de calidad capturados.
+        Si only_validated=True (certificado público QR), solo devuelve datos cuando qr_quality_locked es True."""
         self.ensure_one()
+        if only_validated and not self.qr_quality_locked:
+            return []
         specs = [
             ('pH', self.qr_quality_ph),
             ('CE', self.qr_quality_ce),
