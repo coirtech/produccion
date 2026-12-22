@@ -6,16 +6,17 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
-            <!-- Reemplazamos el campo nativo 'children' dentro de la sección de Familia -->
-            <xpath expr="//field[@name='children']" position="replace">
-                <field name="has_children"/>
-                <field name="children_count" readonly="1" invisible="not has_children"/>
+            <!-- Ocultamos el campo nativo 'children' sin eliminarlo para no afectar otros módulos -->
+            <xpath expr="//field[@name='children']" position="attributes">
+                <attribute name="invisible">1</attribute>
             </xpath>
 
-            <!-- Agregamos la tabla de hijos justo debajo, visible solo cuando 'has_children' está marcado -->
-            <xpath expr="//field[@name='children_count']" position="after">
-                <separator string="Detalle de hijos" colspan="2" invisible="not has_children"/>
-                <field name="child_ids" colspan="2" nolabel="1" invisible="not has_children">
+            <!-- Agregamos el control manual, contador y tabla de hijos justo debajo -->
+            <xpath expr="//field[@name='children']" position="after">
+                <field name="has_family_children"/>
+                <field name="family_children_count" readonly="1" invisible="not has_family_children"/>
+                <separator string="Detalle de hijos" colspan="2" invisible="not has_family_children"/>
+                <field name="family_child_ids" colspan="2" nolabel="1" invisible="not has_family_children">
                     <list editable="bottom">
                         <field name="name"/>
                         <field name="birthdate"/>
@@ -31,17 +32,17 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_filter"/>
         <field name="arch" type="xml">
+            <xpath expr="//search/field[1]" position="after">
+                <field name="family_child_ids" string="Nombre del hijo" filter_domain="[('family_child_ids.name', 'ilike', self)]"/>
+                <field name="family_children_count" string="Cantidad de hijos"/>
+            </xpath>
             <xpath expr="//search" position="inside">
-                <field name="child_ids" string="Nombre del hijo" filter_domain="[('child_ids.name', 'ilike', self)]"/>
-                <field name="children_count" string="Cantidad de hijos"/>
-
                 <separator/>
-                <filter string="Con hijos" name="filter_has_children" domain="[('has_children', '=', True)]"/>
-                <filter string="Sin hijos" name="filter_no_children" domain="[('has_children', '=', False)]"/>
-
-                <group expand="0" string="Agrupar por">
-                    <filter string="¿Tiene hijos?" name="group_has_children" context="{'group_by': 'has_children'}"/>
-                    <filter string="Cantidad de hijos" name="group_children_count" context="{'group_by': 'children_count'}"/>
+                <filter string="Con hijos" name="filter_has_family_children" domain="[('has_family_children', '=', True)]"/>
+                <filter string="Sin hijos" name="filter_no_family_children" domain="[('has_family_children', '=', False)]"/>
+                <group>
+                    <filter string="¿Tiene hijos?" name="group_has_family_children" context="{'group_by': 'has_family_children'}"/>
+                    <filter string="Cantidad de hijos" name="group_family_children_count" context="{'group_by': 'family_children_count'}"/>
                 </group>
             </xpath>
         </field>

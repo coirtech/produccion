@@ -1,6 +1,6 @@
 {
     'name': 'Empleados - Información de Hijos',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Human Resources/Employees',
     'summary': 'Agrega registro detallado de hijos y filtros de búsqueda en Empleados',
     'depends': ['hr'],

@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 
 
 class HrEmployeeChild(models.Model):
@@ -10,6 +10,7 @@ class HrEmployeeChild(models.Model):
         string='Empleado',
         required=True,
         ondelete='cascade',
+        index=True,
     )
     name = fields.Char(string='Nombre completo', required=True)
     birthdate = fields.Date(string='Fecha de cumpleaños')
@@ -18,30 +19,30 @@ class HrEmployeeChild(models.Model):
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
-    has_children = fields.Boolean(
+    has_family_children = fields.Boolean(
         string='¿Tiene hijos?',
         default=False,
     )
-    child_ids = fields.One2many(
+    family_child_ids = fields.One2many(
         'hr.employee.child',
         'employee_id',
-        string='Hijos',
+        string='Detalle de hijos',
     )
-    children_count = fields.Integer(
+    family_children_count = fields.Integer(
         string='Cantidad de hijos',
-        compute='_compute_children_count',
+        compute='_compute_family_children_count',
         store=True,
     )
 
-    @api.depends('has_children', 'child_ids')
-    def _compute_children_count(self):
+    @api.depends('has_family_children', 'family_child_ids')
+    def _compute_family_children_count(self):
         for employee in self:
-            count = len(employee.child_ids) if employee.has_children else 0
-            employee.children_count = count
-            if 'children' in employee._fields:
-                employee.children = count
+            if employee.has_family_children:
+                employee.family_children_count = len(employee.family_child_ids)
+            else:
+                employee.family_children_count = 0
 
-    @api.onchange('has_children')
-    def _onchange_has_children(self):
-        if not self.has_children:
-            self.child_ids = [(5, 0, 0)]
+    @api.onchange('has_family_children')
+    def _onchange_has_family_children(self):
+        if not self.has_family_children:
+            self.family_child_ids = [Command.clear()]
