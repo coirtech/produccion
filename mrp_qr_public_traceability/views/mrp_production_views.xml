@@ -20,15 +20,63 @@
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Calidad (QR)" name="qr_quality_page">
+                    <field name="qr_quality_locked" invisible="1"/>
+                    <field name="qr_can_unlock_quality" invisible="1"/>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 mb-3">
+                        <div invisible="qr_quality_locked" class="d-flex align-items-center flex-wrap gap-2">
+                            <button name="action_lock_qr_quality"
+                                    type="object"
+                                    string="Validar y Bloquear Calidad"
+                                    class="btn btn-primary"
+                                    icon="fa-lock"
+                                    confirm="¿Confirmas que los datos de calidad necesarios están completos? Al confirmar se publicarán en el certificado QR y quedará bloqueada su edición."/>
+                            <span class="badge text-bg-warning py-2 px-3">
+                                <i class="fa fa-eye-slash me-1"/> Borrador interno (no visible en QR hasta validar)
+                            </span>
+                        </div>
+                        <div invisible="not qr_quality_locked" class="d-flex align-items-center flex-wrap gap-2">
+                            <span class="badge text-bg-success fs-6 py-2 px-3">
+                                <i class="fa fa-check-circle me-1"/> Calidad Validada y Publicada en QR
+                            </span>
+                            <button name="action_unlock_qr_quality"
+                                    type="object"
+                                    string="Desbloquear Edición"
+                                    class="btn btn-secondary btn-sm"
+                                    icon="fa-unlock"
+                                    invisible="not qr_can_unlock_quality"
+                                    confirm="¿Deseas desbloquear los parámetros de calidad para editarlos? Mientras estén en edición se ocultarán temporalmente del QR hasta volver a validar."/>
+                        </div>
+                    </div>
+
                     <group string="Parámetros de Calidad para Certificado QR">
                         <group>
-                            <field name="qr_quality_ph" placeholder="Ej. 5.8 - 6.2"/>
-                            <field name="qr_quality_ce" placeholder="Ej. 0.45 mS/cm"/>
-                            <field name="qr_quality_humidity" placeholder="Ej. 62%"/>
+                            <field name="qr_quality_ph"
+                                   placeholder="Ej. 5.8 - 6.2"
+                                   readonly="qr_quality_locked"/>
+                            <field name="qr_quality_ce"
+                                   placeholder="Ej. 0.45 mS/cm"
+                                   readonly="qr_quality_locked"/>
+                            <field name="qr_quality_humidity"
+                                   placeholder="Ej. 62%"
+                                   readonly="qr_quality_locked"/>
                         </group>
                         <group>
-                            <field name="qr_quality_granulometry" placeholder="Ej. Media / Estándar"/>
-                            <field name="qr_quality_moisture_retention" placeholder="Ej. 78%"/>
+                            <field name="qr_quality_granulometry"
+                                   placeholder="Ej. Media / Estándar"
+                                   readonly="qr_quality_locked"/>
+                            <field name="qr_quality_moisture_retention"
+                                   placeholder="Ej. 78%"
+                                   readonly="qr_quality_locked"/>
+                        </group>
+                    </group>
+
+                    <group string="Registro de Bloqueo" invisible="not qr_quality_locked">
+                        <group>
+                            <field name="qr_quality_locked_by" readonly="1" options="{'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="qr_quality_locked_date" readonly="1"/>
                         </group>
                     </group>
                 </page>
