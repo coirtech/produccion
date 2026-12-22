@@ -47,4 +47,15 @@
             </xpath>
         </field>
     </record>
+    <!-- 3. Columna de nombres de hijos en la Vista de Lista -->
+    <record id="view_employee_tree_inherit_children" model="ir.ui.view">
+        <field name="name">hr.employee.list.inherit.children</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="family_child_ids" string="Hijos" widget="many2many_tags" optional="show"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>
