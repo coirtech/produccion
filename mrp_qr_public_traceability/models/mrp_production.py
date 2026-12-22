@@ -1,5 +1,20 @@
-from odoo import fields, models
-from odoo.exceptions import UserError
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+
+
+QR_QUALITY_VALUE_FIELDS = {
+    'qr_quality_ph',
+    'qr_quality_ce',
+    'qr_quality_humidity',
+    'qr_quality_granulometry',
+    'qr_quality_moisture_retention',
+}
+
+QR_QUALITY_LOCK_META_FIELDS = {
+    'qr_quality_locked',
+    'qr_quality_locked_by',
+    'qr_quality_locked_date',
+}
 
 
 class MrpProduction(models.Model):
@@ -12,27 +27,133 @@ class MrpProduction(models.Model):
              'Si se deja vacío, el sistema detecta automáticamente el cliente principal desde el Pedido de Venta o la Entrega.',
     )
 
-    # Parámetros de Control de Calidad (texto libre para permitir rangos o unidades)
+    # Parámetros de Control de Calidad (texto libre, con seguimiento en chatter y sin copiarse al duplicar OF)
     qr_quality_ph = fields.Char(
         string='pH',
+        copy=False,
+        tracking=True,
         help='Valor o rango de pH del lote fabricado (ej. 5.8 - 6.2).',
     )
     qr_quality_ce = fields.Char(
         string='CE',
+        copy=False,
+        tracking=True,
         help='Conductividad Eléctrica del lote fabricado (ej. 0.45 mS/cm).',
     )
     qr_quality_humidity = fields.Char(
         string='Humedad',
+        copy=False,
+        tracking=True,
         help='Porcentaje o nivel de humedad (ej. 62%).',
     )
     qr_quality_granulometry = fields.Char(
         string='Granulometría',
+        copy=False,
+        tracking=True,
         help='Especificación de granulometría (ej. Media / Estándar).',
     )
     qr_quality_moisture_retention = fields.Char(
         string='Retención de humedad',
+        copy=False,
+        tracking=True,
         help='Capacidad de retención de humedad (ej. 78%).',
     )
+
+    # Control de bloqueo de edición de Calidad (QR)
+    qr_quality_locked = fields.Boolean(
+        string='Calidad Bloqueada',
+        default=False,
+        copy=False,
+        tracking=True,
+    )
+    qr_quality_locked_by = fields.Many2one(
+        'res.users',
+        string='Validado y Bloqueado por',
+        readonly=True,
+        copy=False,
+    )
+    qr_quality_locked_date = fields.Datetime(
+        string='Fecha de Bloqueo',
+        readonly=True,
+        copy=False,
+    )
+    qr_can_unlock_quality = fields.Boolean(
+        string='Puede Desbloquear Calidad',
+        compute='_compute_qr_can_unlock_quality',
+    )
+
+    @api.model
+    def _is_qr_general_admin(self):
+        """Verifica si el usuario actual es Administrador general de Odoo (Ajustes / Permisos de acceso)."""
+        if self.env.is_admin() or self.env.user.has_group('base.group_system'):
+            return True
+        erp_mgr_group = self.env.ref('base.group_erp_manager', raise_if_not_found=False)
+        if erp_mgr_group and self.env.user.has_group('base.group_erp_manager'):
+            return True
+        return False
+
+    def _compute_qr_can_unlock_quality(self):
+        is_admin = self._is_qr_general_admin()
+        for mo in self:
+            mo.qr_can_unlock_quality = is_admin
+
+    def write(self, vals):
+        touched_quality = QR_QUALITY_VALUE_FIELDS.intersection(vals.keys())
+        touched_lock_meta = QR_QUALITY_LOCK_META_FIELDS.intersection(vals.keys())
+
+        if (touched_quality or touched_lock_meta) and not self.env.su and not self.env.context.get('allow_qr_quality_lock_change'):
+            if touched_lock_meta:
+                if vals.get('qr_quality_locked') is False and not self._is_qr_general_admin():
+                    raise AccessError('Solo un Administrador puede desbloquear los parámetros de calidad.')
+            if touched_quality:
+                locked_mos = self.filtered('qr_quality_locked')
+                if locked_mos:
+                    names = ', '.join(locked_mos.mapped('name'))
+                    raise UserError(
+                        f'Los parámetros de Calidad (QR) están bloqueados en la orden {names}. '
+                        f'Un Administrador debe desbloquearlos antes de poder modificarlos.'
+                    )
+        return super().write(vals)
+
+    def action_lock_qr_quality(self):
+        """Valida que exista al menos un dato capturado y bloquea la edición de los parámetros de calidad."""
+        for mo in self:
+            if mo.qr_quality_locked:
+                continue
+            params = mo._get_traceability_quality_params()
+            if not params:
+                raise UserError(
+                    'Captura al menos un parámetro de calidad (pH, CE, Humedad, Granulometría o Retención de humedad) '
+                    'antes de bloquear la edición.'
+                )
+            now_dt = fields.Datetime.now()
+            mo.with_context(allow_qr_quality_lock_change=True).write({
+                'qr_quality_locked': True,
+                'qr_quality_locked_by': self.env.user.id,
+                'qr_quality_locked_date': now_dt,
+            })
+            if hasattr(mo, 'message_post'):
+                summary = ', '.join(f"{p['label']}: {p['value']}" for p in params)
+                mo.message_post(
+                    body=f"Parámetros de Calidad (QR) validados y bloqueados ({summary})."
+                )
+
+    def action_unlock_qr_quality(self):
+        """Permite únicamente a Administradores generales reabrir la edición de los parámetros de calidad."""
+        if not self._is_qr_general_admin():
+            raise AccessError('Solo los Administradores pueden desbloquear los parámetros de calidad.')
+        for mo in self:
+            if not mo.qr_quality_locked:
+                continue
+            mo.with_context(allow_qr_quality_lock_change=True).write({
+                'qr_quality_locked': False,
+                'qr_quality_locked_by': False,
+                'qr_quality_locked_date': False,
+            })
+            if hasattr(mo, 'message_post'):
+                mo.message_post(
+                    body="Parámetros de Calidad (QR) desbloqueados por Administrador para corrección."
+                )
 
     def _get_traceability_quality_params(self):
         """Devuelve la lista ordenada de parámetros de calidad que tengan datos capturados."""
