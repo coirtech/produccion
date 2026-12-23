@@ -59,36 +59,42 @@ class HrEmployeeAllergy(models.Model):
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
-    # --- Hijos ---
+    # --- Hijos (restringidos a RR. HH. como el resto de datos privados) ---
     has_family_children = fields.Boolean(
         string='¿Tiene hijos?',
         default=False,
+        groups='hr.group_hr_user',
     )
     family_child_ids = fields.One2many(
         'hr.employee.child',
         'employee_id',
         string='Detalle de hijos',
+        groups='hr.group_hr_user',
     )
     family_children_count = fields.Integer(
         string='Cantidad de hijos',
         compute='_compute_family_children_count',
         store=True,
+        groups='hr.group_hr_user',
     )
 
-    # --- Alergias ---
+    # --- Alergias (restringidas a RR. HH. como el resto de datos privados) ---
     has_employee_allergies = fields.Boolean(
         string='¿Tiene alergias?',
         default=False,
+        groups='hr.group_hr_user',
     )
     employee_allergy_ids = fields.One2many(
         'hr.employee.allergy',
         'employee_id',
         string='Detalle de alergias',
+        groups='hr.group_hr_user',
     )
     employee_allergies_count = fields.Integer(
         string='Cantidad de alergias',
         compute='_compute_employee_allergies_count',
         store=True,
+        groups='hr.group_hr_user',
     )
 
     @api.depends('has_family_children', 'family_child_ids')
